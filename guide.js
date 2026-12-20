@@ -1,0 +1,138 @@
+// The "מדריך" tab of the control page (fleet): the big picture, who has what (read live from the
+// private repo: the business files + businesses/_accounts.json, never built into this file), a new
+// business step by step, what to do when…, and what never to do. This file is public (GitHub Pages),
+// so it holds no names, addresses or accounts of anyone.
+const ltr = (s) => `<bdi dir="ltr">${esc(s)}</bdi>`;
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+function bigPicture(state) {
+  const list = state?.businesses ?? [];
+  const biz = list.slice(0, 6).map((b) => `
+    <div class="node"><b>${esc(b.tenant?.businessNameHe || b.id)}</b>
+      <div class="stack"><span class="chip">אתר · Vercel</span><span class="chip">נתונים · Neon</span><span class="chip">מייל · Gmail</span></div>
+      <small class="hint" style="margin-top:6px">בחשבונות שלה. גרסה: ${esc(b.version || "עוד לא פורסם")}</small></div>`).join("");
+  const more = list.length > 6 ? `<div class="node"><b>ועוד ${list.length - 6}</b></div>` : "";
+  return `
+  <section>
+    <h2>התמונה הגדולה</h2>
+    <div class="flow">
+      <div class="node me"><b>את — המנהלת של כל העסקים</b><small>מכאן, מהטלפון או מהמחשב</small></div>
+      <div class="arrow">עורכת עסקים, מחירים ותכונות</div>
+      <div class="node hub"><b>GitHub — המאגר שלך</b><small>הקוד של כולם · ההגדרות של כל עסק · הבדיקות · המפתחות של כל עסק (מוצפנים)</small></div>
+      <div class="arrow">רק כשלוחצים "פרסום", ורק אחרי שהבדיקה עברה</div>
+      <div class="bizrow">${biz || `<div class="node hint">עוד אין עסקים</div>`}${more}</div>
+    </div>
+    <div class="callout green">כל עסק יושב על החשבונות <b>שלו</b>: האתר, הנתונים והמייל שייכים לו מהרגע הראשון. את מחזיקה את הקוד ואת המפתחות שהוא נתן לך, ושום עדכון לא מגיע לאתר בלי שלחצת "פרסום".</div>
+  </section>`;
+}
+
+function row(k, v, small) {
+  return `<div><span class="k">${esc(k)}</span><span class="v">${v}${small ? `<small>${esc(small)}</small>` : ""}</span></div>`;
+}
+
+function whoHasWhat(state) {
+  if (!state) return `<section><h2>מי מחזיק מה</h2><p class="hint">מתחברים ל־GitHub (הגדרות) כדי לראות את החשבונות של כל עסק.</p></section>`;
+  const acc = state.accounts ?? {};
+  const you = (acc.you ?? []).map((a) => row(a.service, /[\u0590-\u05FF]/.test(a.account) ? esc(a.account) : ltr(a.account), a.holds)).join("");
+  const cards = state.businesses.map((b) => {
+    const a = acc.businesses?.[b.id] ?? {};
+    const t = b.tenant ?? {};
+    const vercel = [a.vercel?.team, a.vercel?.project].filter(Boolean).join(" → ");
+    const neon = [a.neon?.org, a.neon?.project, a.neon?.database && a.neon.database !== a.neon?.project ? `מסד ${a.neon.database}` : ""].filter(Boolean).join(" → ");
+    const site = b.siteUrl || a.site || "";
+    const keysOk = b.hasSecret ? `<span class="ok">✓ שמורים ב־GitHub</span>` : `<span class="bad">✗ אין עדיין</span>`;
+    return `<div class="acct">
+      <div class="acct-head"><span>${esc(t.businessNameHe || b.id)}</span><span class="hint ltr">${esc(b.id)}</span></div>
+      ${row("האתר", site ? `<a href="${esc(site)}" target="_blank" rel="noopener" dir="ltr">${esc(site.replace(/^https:\/\//, ""))}</a>` : "עוד אין (נוצר בפרסום הראשון)", "הכניסה שלה: הכתובת + ‎/admin")}
+      ${row("Gmail", a.gmail || t.contactEmail ? ltr(a.gmail || t.contactEmail) : "—", "שולח את המיילים ללקוחות שלה")}
+      ${row("Vercel (האתר)", vercel ? ltr(vercel) : "—", a.vercel?.account ? `בחשבון ${a.vercel.account}` : "בחשבון שלה")}
+      ${row("Neon (הנתונים)", neon ? ltr(neon) : "—", a.neon?.youAreAdmin ? "את מנהלת שם גם (כדי לקבל מפתח)" : "בחשבון שלה")}
+      ${row("שם משתמש לאדמין", `<span class="ltr">${esc(t.adminUsername || "—")}</span>`, "הסיסמה לא נשמרת כאן")}
+      ${row("המפתחות שלו", keysOk, `BIZ_${b.id.toUpperCase()} — רק הבדיקות והפרסום קוראים אותם`)}
+      ${row("גרסה", b.version ? ltr(b.version) : "עוד לא פורסם", `${(b.features ?? []).length} תכונות`)}
+      ${row("גישה לקוד", a.codeAccess ? "יש" : "אין", "רק את רואה ומשנה את הקוד")}
+      ${a.connections ? row("החיבורים שלה", esc(a.connections), "שמורים במסד הנתונים שלה ונשארים בכל עדכון") : ""}
+      ${a.notes ? row("הערה", esc(a.notes)) : ""}
+    </div>`;
+  }).join("");
+  return `
+  <section>
+    <h2>מי מחזיק מה</h2>
+    <h3>החשבונות שלך (מנהלת כל העסקים)</h3>
+    ${you ? `<div class="acct">${you}</div>` : `<p class="hint">עוד לא נרשמו (businesses/_accounts.json).</p>`}
+    <h3>כל עסק</h3>
+    <div class="grid">${cards}</div>
+  </section>`;
+}
+
+function newBusiness(opts) {
+  const ownerGuide = opts.local ? null : new URL("OWNER-GUIDE.html", location.href).href;
+  const share = ownerGuide
+    ? `<div class="row" style="margin-top:6px"><a class="g" style="text-decoration:none;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:999px" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent("המדריך לפתיחת החשבונות לאתר שלך: " + ownerGuide)}">שליחה בוואטסאפ</a><button class="g" data-copy="${esc(ownerGuide)}">העתקת הקישור</button></div>`
+    : `<div class="hint">הקובץ OWNER-GUIDE.html נמצא בתיקיית לוח הבקרה (ובטלפון: מדריך ← כפתור שליחה).</div>`;
+  const step = (title, body, time, phone = true) => `<li><div><b>${title}</b><div>${body}</div><div class="meta"><span class="chip">${time}</span>${phone ? `<span class="chip">אפשר מהטלפון</span>` : ""}</div></div></li>`;
+  return `
+  <section>
+    <h2>עסק חדש — צעד אחר צעד</h2>
+    <ol class="steps">
+      ${step("שולחים לבעלת העסק את המדריך", "היא פותחת לבד Gmail, Neon ו־Vercel (חינם), לפי המדריך עם התמונות." + share, "דקה")}
+      ${step("היא שולחת לך את המפתחות", "בהודעה פרטית בלבד (לא בקבוצה). מה שצריך: Neon — Connection string, Neon — API key + Project ID, Vercel Token, Gmail + סיסמת אפליקציה.", "כ־15 דקות אצלה")}
+      ${step("ממלאים \"עסק חדש\"", "שם, עיר, סוג העסק, צבעים, התכונות שקנתה, והמפתחות. לוחצים \"יצירת העסק\" ו<b>שומרים את סיסמת האדמין</b> שמופיעה. אפשר לעצור באמצע — הכול נשמר כטיוטה.", "5 דקות")}
+      ${step("מריצים בדיקה", "עדכונים ← מסמנים את העסק ← \"הרצת בדיקות\". הבדיקה בונה את האתר שלה, עוברת על כל הדפים ומצלמת אותם. אם משהו נכשל — מגיע מייל מ־GitHub.", "כ־10 דקות")}
+      ${step("מסתכלים על צילומי המסך", "עסקים ← \"עריכה ומפתחות\" ← למטה: איך האתר שלה נראה בטלפון ובמחשב.", "דקה")}
+      ${step("לוחצים \"פרסום\"", "עדכונים ← מסמנים ← \"פרסום לנבחרים\". בפעם הראשונה נוצר לה האתר ב־Vercel שלה, עם כל ההגדרות, לבד.", "כ־5 דקות")}
+      ${step("שולחים לה את הכניסה", "כתובת האתר, הכתובת + ‎/admin, שם המשתמש והסיסמה. מעכשיו היא מנהלת את האתר שלה, ואת — את הגרסאות והתכונות.", "דקה")}
+    </ol>
+  </section>`;
+}
+
+function whatIf() {
+  const item = (q, a) => `<details><summary>${q}</summary><div>${a}</div></details>`;
+  return `
+  <section>
+    <h2>מה עושים כש…</h2>
+    ${item("בדיקה נכשלה", "בכרטיס העסק מופיע ✗ והסיבה, ומגיע מייל מ־GitHub. <b>האתר שלה לא נפגע</b> — הוא נשאר כמו שהיה עד שתלחצי פרסום. במחשב: פותחים את Claude בתיקיית הפרויקט וכותבים \"תקן את העסקים שנכשלו\". אחרי התיקון: גרסה חדשה ← בדיקות ← פרסום.")}
+    ${item("רוצים לתת לעסק תכונה", "עסקים ← עריכה ← מסמנים את התכונה (אפור = צריך קודם תכונה אחרת) ← שמירה. ואז עדכונים ← בדיקות ← פרסום. אם התכונה חדשה יותר מהגרסה של העסק — בוחרים את הגרסה החדשה.")}
+    ${item("משנים מחיר", "מחירון ← שמירה. מחיר מיוחד לעסק אחד: עסקים ← עריכה ← \"מחיר מיוחד\". המחיר מופיע אצלה ב״התכונות שלי״ אחרי הפרסום הבא שלה.")}
+    ${item("יש עדכון לכל העסקים", "עדכונים ← \"גרסה חדשה מהקוד הנוכחי\". העסקים שהשינוי נוגע להם מסומנים לבד ← \"הרצת בדיקות\" ← כשעברו: \"פרסום\". עסק שהשינוי לא נוגע לו — אפשר להשאיר.")}
+    ${item("רוצים לחזור לגרסה הקודמת", "עדכונים ← בוחרים את הגרסה הישנה ← בדיקות ← פרסום. הנתונים שלה (תורים, לקוחות, הגדרות) נשארים.")}
+    ${item("בעלת עסק שכחה את סיסמת האדמין", "אם היא עוד מחוברת: הגדרות ← אבטחה באתר שלה. אחרת: במחשב, Claude — \"איפוס סיסמת אדמין לעסק …\".")}
+    ${item("עסק עוזב", "החשבונות כבר שלו. אם הוא רוצה את הקוד: במחשב, Claude — \"עותק עצמאי לעסק …\". אחר כך מוחקים את הקובץ שלו ואת BIZ_… ב־GitHub.")}
+    ${item("הטלפון אבד", "github.com → התמונה → Settings → Developer settings → Fine-grained tokens → מוחקים את \"לוח בקרה\" (2 דקות). בטלפון החדש: מפתח חדש ← הגדרות ← חיבור. הקוד בטלפון עוצר מי שמחזיק אותו, אבל המפתח שנמחק ב־GitHub הוא מה שבאמת סוגר. אם יש חשש — מחליפים גם את מפתחות העסקים שהוקלדו בטלפון.")}
+    ${item("שכחתי את הקוד של הטלפון", "\"שכחתי את הקוד\" במסך הנעילה מוחק רק את מה שבטלפון. שום דבר לא אובד: הכול ב־GitHub. בוחרים קוד חדש ומתחברים שוב.")}
+    ${item("מפתח GitHub פג תוקף (אחרי שנה)", "מופיעה שגיאה \"GitHub 401\". יוצרים מפתח חדש באותה דרך (הגדרות ← ההוראות) ומחברים שוב.")}
+  </section>`;
+}
+
+function never() {
+  return `
+  <section>
+    <h2>לעולם לא</h2>
+    <div class="callout"><ul class="never" style="margin:0;padding-inline-start:20px">
+      <li>מפתחות וסיסמאות — לא בקבוצת וואטסאפ, לא במייל פתוח ולא בצ׳אט עם בינה מלאכותית. רק כאן, בשדות המפתחות.</li>
+      <li>לא מוחקים ולא משנים ידנית חשבונות של עסק (Vercel / Neon / Gmail) — זה האתר והנתונים שלו.</li>
+      <li>לא מפרסמים בלי בדיקה שעברה (הלוח ממילא לא מאפשר).</li>
+      <li>לא מוחקים את המאגר ב־GitHub ולא משנים בו קבצים ידנית — רק דרך הלוח או Claude.</li>
+    </ul></div>
+  </section>`;
+}
+
+function onPhone(opts) {
+  if (opts.local) return "";
+  return `
+  <section>
+    <h2>כמו אפליקציה בטלפון</h2>
+    <p><b>iPhone:</b> Safari ← כפתור השיתוף ← "הוספה למסך הבית". <b>Android:</b> Chrome ← ⋮ ← "הוספה למסך הבית".</p>
+    <p class="hint">הדף עצמו ציבורי וריק: אין בו שום עסק, שם או מפתח. הכול נטען מ־GitHub רק אחרי הקוד שלך.</p>
+  </section>`;
+}
+
+export function renderGuide(box, state, opts) {
+  box.innerHTML = `
+    <h2 style="font-size:20px;margin:0">מדריך — כל מה שצריך לדעת</h2>
+    <p class="lead">מי מחזיק מה, איך פותחים עסק חדש, ומה עושים כשמשהו לא עובר.</p>
+    ${bigPicture(state)}${whoHasWhat(state)}${newBusiness(opts)}${whatIf()}${never()}${onPhone(opts)}`;
+  for (const b of box.querySelectorAll("[data-copy]")) b.onclick = async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "הועתק ✓"; } catch { prompt("להעתקה:", b.dataset.copy); }
+  };
+}

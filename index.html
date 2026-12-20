@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https:; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#7b4fb3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="לוח בקרה">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>לוח בקרה — העסקים שלי</title>
+<style>
+  :root { --bg:#f7f5f8; --card:#fff; --ink:#2b2530; --soft:#6e6475; --muted:#8a8090; --line:#e8e1ec; --brand:#7b4fb3; --brand-tint:#efe7f7; --ok:#2f8f5b; --bad:#c0392b; --warn:#a8691a; }
+  * { box-sizing:border-box; }
+  html { -webkit-text-size-adjust:100%; }
+  body { margin:0; font:15px/1.6 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; background:var(--bg); color:var(--ink); }
+  header { position:sticky; top:0; z-index:5; background:#fff; border-bottom:1px solid var(--line); padding-top:env(safe-area-inset-top); }
+  .bar { max-width:1150px; margin:0 auto; padding:10px 16px 6px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .bar h1 { font-size:18px; margin:0; flex:1; min-width:0; }
+  #conn { flex-basis:100%; order:3; }
+  nav { max-width:1150px; margin:0 auto; padding:0 10px 8px; display:flex; gap:4px; overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+  nav::-webkit-scrollbar { display:none; }
+  nav button { flex:0 0 auto; background:none; border:0; padding:9px 14px; min-height:40px; border-radius:999px; font:inherit; cursor:pointer; color:var(--soft); white-space:nowrap; }
+  nav button.on { background:var(--brand-tint); color:var(--brand); font-weight:700; }
+  main { max-width:1150px; margin:0 auto; padding:14px; display:grid; gap:14px; padding-bottom:calc(24px + env(safe-area-inset-bottom)); }
+  section.card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; min-width:0; }
+  h2 { margin:0 0 8px; font-size:17px; }
+  h3 { font-size:14px; margin:14px 0 6px; }
+  .grid { display:grid; gap:12px; grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr)); }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  label.f { display:grid; gap:3px; font-size:13px; color:var(--soft); min-width:0; }
+  label.f b { color:var(--ink); }
+  input, select, textarea { width:100%; min-height:44px; padding:9px 11px; border:1px solid var(--line); border-radius:10px; font:inherit; font-size:16px; background:#fff; color:var(--ink); }
+  input[type=checkbox] { min-height:0; width:22px; height:22px; flex:0 0 auto; accent-color:var(--brand); }
+  .ltr { direction:ltr; text-align:left; }
+  button.b, button.g { min-height:44px; border-radius:999px; padding:9px 16px; font:inherit; font-weight:600; cursor:pointer; }
+  button.b { border:0; background:var(--brand); color:#fff; }
+  button.g { border:1px solid var(--line); background:#fff; color:var(--soft); font-weight:500; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  .biz { border:1px solid var(--line); border-radius:14px; padding:12px; display:grid; gap:6px; min-width:0; }
+  .pill { display:inline-block; font-size:12px; padding:2px 8px; border-radius:999px; background:#f1edf4; color:var(--soft); margin:2px; }
+  .ok { color:var(--ok); } .bad { color:var(--bad); } .warn { color:var(--warn); }
+  .feat { display:flex; gap:10px; align-items:flex-start; border:1px solid var(--line); border-radius:12px; padding:10px; min-width:0; }
+  .feat.locked { opacity:.5; }
+  .hint { font-size:13px; color:var(--muted); }
+  .msg { font-size:14px; padding:10px 12px; border-radius:12px; background:#f3f0f6; overflow-wrap:anywhere; }
+  .shots { display:grid; gap:8px; grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr)); }
+  .shots img { width:100%; border:1px solid var(--line); border-radius:10px; }
+  .table-wrap { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:13px; } td, th { border-bottom:1px solid var(--line); padding:8px 4px; text-align:right; }
+  a { color:var(--brand); }
+  [hidden] { display:none !important; }
+  /* Lock screen (phone version) */
+  body.locked nav, body.locked #conn, body.locked #lockBtn, body.locked main > :not(#lock) { display:none !important; }
+  #lock { max-width:420px; margin:8vh auto 0; text-align:center; display:grid; gap:12px; justify-items:center; }
+  #lock .pin { font-size:28px; letter-spacing:10px; text-align:center; max-width:240px; direction:ltr; }
+  #lock svg { width:56px; height:56px; color:var(--brand); }
+  /* Guide */
+  .guide { display:grid; gap:14px; }
+  .guide .lead { font-size:16px; color:var(--soft); margin:0; }
+  .flow { display:grid; gap:10px; justify-items:center; text-align:center; padding:6px 0; }
+  .node { border-radius:16px; padding:12px 16px; border:1px solid var(--line); background:#fff; max-width:520px; width:100%; }
+  .node.me { background:var(--brand); color:#fff; border:0; }
+  .node.hub { background:var(--brand-tint); border-color:#dccbef; }
+  .node small { display:block; opacity:.85; font-size:13px; }
+  .arrow { color:var(--muted); font-size:13px; line-height:1.2; }
+  .arrow::before { content:"↓"; display:block; font-size:22px; color:var(--brand); }
+  .bizrow { display:grid; gap:10px; width:100%; grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr)); }
+  .bizrow .node { border-top:4px solid var(--brand); }
+  .stack { display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin-top:6px; }
+  .chip { font-size:12px; border-radius:999px; padding:3px 9px; background:#f6f2f9; color:var(--soft); border:1px solid var(--line); }
+  .acct { display:grid; gap:0; border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  .acct > div { display:grid; grid-template-columns:minmax(90px,30%) 1fr; gap:10px; padding:9px 12px; border-top:1px solid var(--line); }
+  .acct > div:first-child { border-top:0; }
+  .acct .k { color:var(--soft); font-size:13px; }
+  .acct .v { overflow-wrap:anywhere; }
+  .acct .v small { display:block; color:var(--muted); font-size:12px; }
+  .acct-head { background:var(--brand-tint); font-weight:700; display:flex !important; justify-content:space-between; align-items:center; }
+  .steps { counter-reset:s; display:grid; gap:10px; padding:0; margin:0; list-style:none; }
+  .steps li { counter-increment:s; display:grid; grid-template-columns:36px 1fr; gap:10px; align-items:start; border:1px solid var(--line); border-radius:14px; padding:12px; background:#fff; }
+  .steps li::before { content:counter(s); width:32px; height:32px; border-radius:50%; background:var(--brand); color:#fff; display:grid; place-items:center; font-weight:700; }
+  .steps .meta { display:flex; gap:6px; flex-wrap:wrap; margin-top:4px; }
+  details { border:1px solid var(--line); border-radius:14px; background:#fff; }
+  details + details { margin-top:8px; }
+  summary { cursor:pointer; padding:12px 14px; font-weight:600; list-style:none; display:flex; justify-content:space-between; gap:8px; min-height:44px; align-items:center; }
+  summary::-webkit-details-marker { display:none; }
+  summary::after { content:"+"; color:var(--brand); font-size:20px; }
+  details[open] summary::after { content:"−"; }
+  details > div { padding:0 14px 12px; color:var(--ink); }
+  .never li { margin:6px 0; }
+  .callout { border-radius:14px; padding:12px 14px; background:#fff7e8; border:1px solid #f0dcb0; }
+  .callout.green { background:#eef8f1; border-color:#cfe9d8; }
+  @media (max-width:520px) {
+    .bar h1 { font-size:16px; }
+    section.card { padding:13px; border-radius:14px; }
+    main { padding:10px; gap:10px; }
+    .row > button.b, .row > button.g { flex:1 1 auto; }
+    .acct > div { grid-template-columns:1fr; gap:2px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>לוח בקרה — העסקים שלי</h1>
+    <button class="g" id="lockBtn" hidden>נעילה</button>
+    <span id="conn" class="hint"></span>
+  </div>
+  <nav id="tabs">
+    <button data-tab="biz" class="on">עסקים</button>
+    <button data-tab="updates">עדכונים</button>
+    <button data-tab="new">עסק חדש</button>
+    <button data-tab="guide">מדריך</button>
+    <button data-tab="prices">מחירון</button>
+    <button data-tab="settings">הגדרות</button>
+  </nav>
+</header>
+<main>
+  <!-- Lock screen (phone / browser version only) -->
+  <section class="card" id="lock" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+    <h2 id="lockTitle">לוח הבקרה נעול</h2>
+    <p id="lockHint" class="hint"></p>
+    <input id="pin" class="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" aria-label="קוד">
+    <input id="pin2" class="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" aria-label="הקוד שוב" placeholder="שוב" hidden>
+    <button class="b" id="pinGo" style="min-width:200px">פתיחה</button>
+    <p id="lockMsg" class="hint"></p>
+    <button class="g" id="pinForgot">שכחתי את הקוד</button>
+  </section>
+
+  <div id="note" class="msg" hidden></div>
+
+  <!-- עסקים -->
+  <div data-panel="biz" style="display:grid;gap:14px">
+    <section class="card"><h2>העסקים</h2><div id="bizList" class="grid"></div></section>
+    <section class="card" id="edit" hidden>
+      <h2 id="editTitle"></h2>
+      <div class="grid">
+        <label class="f"><b>שם העסק</b><input id="eName"></label>
+        <label class="f"><b>כתובת האתר</b><input id="eUrl" class="ltr" placeholder="https://..."></label>
+      </div>
+      <h3>תכונות <span class="hint">(אפור = צריך קודם תכונה אחרת)</span></h3>
+      <div id="eFeats" class="grid"></div>
+      <h3>מחיר מיוחד לעסק הזה <span class="hint">(ריק = מחירון)</span></h3>
+      <div id="ePrices" class="grid"></div>
+      <h3>המפתחות של העסק</h3>
+      <div id="eKeys" class="hint"></div>
+      <div id="eKeyFields" class="grid"></div>
+      <label class="feat" id="eReplaceWrap" hidden style="margin-top:8px"><input type="checkbox" id="eReplaceAll"><div><b>אלה כל המפתחות של העסק</b><div class="hint">המפתחות שלו לא שמורים במכשיר הזה. מה שתשלחי מחליף את כל מה שב־GitHub (חובה לפחות Vercel Token). ההגדרות שכבר באתר עצמו נשארות.</div></div></label>
+      <div class="row" style="margin-top:10px">
+        <button class="b" id="eSave">שמירה</button>
+        <button class="g" id="eSaveKeys">שמירת מפתחות</button>
+        <button class="g" id="eClose">סגירה</button>
+      </div>
+      <h3>צילומי מסך מהבדיקה האחרונה</h3>
+      <div id="eShots" class="shots"></div>
+    </section>
+  </div>
+
+  <!-- עדכונים -->
+  <section class="card" data-panel="updates" hidden>
+    <h2>עדכונים</h2>
+    <p id="uMain" class="hint"></p>
+    <div class="row"><button class="g" id="uRelease">גרסה חדשה מהקוד הנוכחי</button><select id="uVersion" style="width:auto;flex:1 1 160px"></select></div>
+    <div class="table-wrap"><table style="margin-top:10px"><thead><tr><th></th><th>עסק</th><th>גרסה עכשיו</th><th>נוגע לו?</th><th>בדיקה אחרונה</th></tr></thead><tbody id="uRows"></tbody></table></div>
+    <div class="row" style="margin-top:10px">
+      <button class="b" id="uTest">הרצת בדיקות לנבחרים</button>
+      <button class="b" id="uPublish">פרסום לנבחרים</button>
+    </div>
+    <p class="hint">פרסום אפשרי רק לעסק שעבר את הבדיקות על הגרסה הזו ועל קובץ ההגדרות הנוכחי שלו. "חזרה לגרסה קודמת" = לבחור גרסה ישנה ולפרסם.</p>
+    <h3>הרצות אחרונות</h3><div id="uRuns" class="hint"></div>
+  </section>
+
+  <!-- עסק חדש -->
+  <section class="card" data-panel="new" hidden>
+    <h2>עסק חדש</h2>
+    <div id="nDrafts" class="row"></div>
+    <p class="hint">הכול נשמר לבד תוך כדי (טיוטה). אפשר לעצור ולהמשיך אחר כך. בעלת העסק פותחת את החשבונות שלה לפי המדריך ושולחת את המפתחות (מדריך ← עסק חדש).</p>
+    <div class="grid">
+      <label class="f"><b>מזהה (אנגלית קטנה וספרות)</b><input id="nId" class="ltr" placeholder="dana" autocapitalize="off" autocorrect="off"></label>
+      <label class="f"><b>שם העסק בעברית</b><input id="nNameHe"></label>
+      <label class="f"><b>שם העסק באנגלית</b><input id="nNameEn" class="ltr"></label>
+      <label class="f"><b>שם בעל/ת העסק</b><input id="nOwner"></label>
+      <label class="f"><b>עיר</b><input id="nCity"></label>
+      <label class="f"><b>מייל העסק</b><input id="nEmail" class="ltr" type="email" autocapitalize="off"></label>
+      <label class="f"><b>סוג העסק</b><select id="nVertical"></select></label>
+      <label class="f"><b>צבעים</b><select id="nTheme"></select></label>
+      <label class="f"><b>בעל/ת העסק</b><select id="nGender"><option value="f">אישה</option><option value="m">גבר</option></select></label>
+      <label class="f"><b>הלקוחות</b><select id="nAudience"><option value="f">נשים</option><option value="m">גברים</option><option value="mixed">נשים וגברים</option></select></label>
+      <label class="f"><b>שם משתמש לאדמין</b><input id="nAdmin" class="ltr" autocapitalize="off"></label>
+      <label class="f"><b>סיסמת אדמין</b><input id="nPass" class="ltr" autocapitalize="off"></label>
+    </div>
+    <h3>תכונות</h3><div id="nFeats" class="grid"></div>
+    <h3>המפתחות שבעלת העסק שלחה</h3><div id="nKeys" class="grid"></div>
+    <div class="row" style="margin-top:10px"><button class="b" id="nCreate">יצירת העסק</button><button class="g" id="nDownload">הורדת טיוטה</button><input type="file" id="nUpload" accept=".json" hidden><button class="g" id="nLoad">טעינת טיוטה</button></div>
+    <p id="nStatus" class="hint"></p>
+  </section>
+
+  <!-- מדריך -->
+  <section class="card" data-panel="guide" hidden><div id="guide" class="guide"></div></section>
+
+  <!-- מחירון -->
+  <section class="card" data-panel="prices" hidden>
+    <h2>מחירון התכונות</h2>
+    <div id="pRows" class="grid"></div>
+    <div class="row" style="margin-top:10px"><button class="b" id="pSave">שמירת מחירון</button></div>
+    <p class="hint">המחיר מופיע אצל כל עסק ב״התכונות שלי״ אחרי הפרסום הבא שלו.</p>
+  </section>
+
+  <!-- הגדרות -->
+  <section class="card" data-panel="settings" hidden>
+    <h2>חיבור ל־GitHub</h2>
+    <ol class="hint">
+      <li>github.com → התמונה שלך → Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b> → Generate new token.</li>
+      <li>שם: "לוח בקרה". Expiration: שנה. Repository access: <b>Only select repositories</b> → רק המאגר של האפליקציה.</li>
+      <li>Permissions: <b>Contents</b>, <b>Actions</b>, <b>Secrets</b> — Read and write (Metadata — Read נבחר לבד).</li>
+      <li>מעתיקים את המפתח לכאן. <span id="sWhere"></span></li>
+    </ol>
+    <div class="grid">
+      <label class="f"><b>המאגר</b><input id="sRepo" class="ltr" placeholder="user/app-repo" autocapitalize="off" autocorrect="off"></label>
+      <label class="f"><b>מפתח GitHub</b><input id="sToken" class="ltr" type="password" autocomplete="off"></label>
+    </div>
+    <div class="row" style="margin-top:8px"><button class="b" id="sConnect">חיבור</button></div>
+    <h2 style="margin-top:18px">איך פונים אלייך (מופיע ב״התכונות שלי״ אצל כל עסק)</h2>
+    <div class="grid">
+      <label class="f"><b>שם</b><input id="vName"></label>
+      <label class="f"><b>וואטסאפ</b><input id="vWa" class="ltr" inputmode="tel"></label>
+      <label class="f"><b>טלפון</b><input id="vPhone" class="ltr" inputmode="tel"></label>
+      <label class="f"><b>מייל</b><input id="vEmail" class="ltr" type="email" autocapitalize="off"></label>
+    </div>
+    <div class="row" style="margin-top:8px"><button class="b" id="vSave">שמירה</button></div>
+    <div id="sDevice" hidden>
+      <h2 style="margin-top:18px">המכשיר הזה</h2>
+      <p class="hint">הקוד שומר על מפתח ה־GitHub ועל מפתחות העסקים שהוקלדו כאן. "מחיקה מהמכשיר" לא מוחקת כלום ב־GitHub.</p>
+      <div class="row"><button class="g" id="sWipe">מחיקה מהמכשיר הזה</button></div>
+    </div>
+  </section>
+</main>
+<!--BOOT-->
+<script type="module" src="page.js"></script>
+</body>
+</html>

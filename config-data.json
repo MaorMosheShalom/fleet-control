@@ -1,0 +1,1352 @@
+{
+  "generatedAt": "2026-12-16",
+  "themes": [
+    {
+      "id": "rose",
+      "labelHe": "ורוד",
+      "palette": {
+        "brand": "#b85268",
+        "brandStrong": "#a63450",
+        "brandSoft": "#e07a8a",
+        "brandTint": "#fde8f0",
+        "onBrand": "#fffaf7",
+        "ink": "#322527",
+        "inkSoft": "#765d60",
+        "line": "#ead6d8",
+        "surface": "#fffafb",
+        "hero": [
+          "#f9d0e5",
+          "#f9cfe4",
+          "#f6c7de",
+          "#f4bedb"
+        ],
+        "cta": [
+          "#bd4f6b",
+          "#b0405e",
+          "#a63450"
+        ]
+      }
+    },
+    {
+      "id": "noir-gold",
+      "labelHe": "שחור וזהב",
+      "palette": {
+        "brand": "#86683a",
+        "brandStrong": "#5f4a28",
+        "brandSoft": "#c9a96e",
+        "brandTint": "#f8f3ea",
+        "onBrand": "#fffdf8",
+        "ink": "#1d1a16",
+        "inkSoft": "#5c544a",
+        "line": "#e6dccb",
+        "surface": "#fffdf9",
+        "hero": [
+          "#f1e8d8",
+          "#ede2cf",
+          "#e8dbc4",
+          "#e2d1b4"
+        ],
+        "cta": [
+          "#36312a",
+          "#27231e",
+          "#181512"
+        ]
+      }
+    },
+    {
+      "id": "sage",
+      "labelHe": "ירוק מרווה",
+      "palette": {
+        "brand": "#4d7660",
+        "brandStrong": "#385a48",
+        "brandSoft": "#8fb39d",
+        "brandTint": "#eff5f0",
+        "onBrand": "#fbfdfa",
+        "ink": "#22302a",
+        "inkSoft": "#55645b",
+        "line": "#d5e2d8",
+        "surface": "#fbfdfb",
+        "hero": [
+          "#e1ece2",
+          "#d9e7db",
+          "#d0e1d3",
+          "#c6d9ca"
+        ],
+        "cta": [
+          "#4f7a63",
+          "#446d57",
+          "#385a48"
+        ]
+      }
+    },
+    {
+      "id": "nude",
+      "labelHe": "ניוד",
+      "palette": {
+        "brand": "#966248",
+        "brandStrong": "#7a4a32",
+        "brandSoft": "#d3a68a",
+        "brandTint": "#fbf1ea",
+        "onBrand": "#fffaf6",
+        "ink": "#33261f",
+        "inkSoft": "#6d594e",
+        "line": "#ead9cd",
+        "surface": "#fffbf8",
+        "hero": [
+          "#f5e2d5",
+          "#f2dccc",
+          "#eed4c2",
+          "#e8c9b3"
+        ],
+        "cta": [
+          "#9a6346",
+          "#8b553a",
+          "#7a4a32"
+        ]
+      }
+    },
+    {
+      "id": "slate",
+      "labelHe": "אפור כחלחל",
+      "palette": {
+        "brand": "#4a6178",
+        "brandStrong": "#364a5f",
+        "brandSoft": "#8aa0b6",
+        "brandTint": "#eff3f7",
+        "onBrand": "#f9fbfd",
+        "ink": "#1f2933",
+        "inkSoft": "#525f6c",
+        "line": "#d6dee7",
+        "surface": "#fbfcfd",
+        "hero": [
+          "#e3e9f0",
+          "#dce3ec",
+          "#d3dce7",
+          "#c9d4e1"
+        ],
+        "cta": [
+          "#4b6279",
+          "#40566c",
+          "#364a5f"
+        ]
+      }
+    },
+    {
+      "id": "charcoal",
+      "labelHe": "פחם ופלדה",
+      "palette": {
+        "brand": "#616e7d",
+        "brandStrong": "#4b5a6a",
+        "brandSoft": "#919faf",
+        "brandTint": "#ebeff2",
+        "onBrand": "#fffaf7",
+        "ink": "#1d1f21",
+        "inkSoft": "#565a5e",
+        "line": "#d9dcdf",
+        "surface": "#fbfcfc",
+        "hero": [
+          "#d6dfe4",
+          "#d5dfe3",
+          "#ced8de",
+          "#c6d3d8"
+        ],
+        "cta": [
+          "#3a4048",
+          "#2c3138",
+          "#1f2328"
+        ]
+      }
+    },
+    {
+      "id": "navy",
+      "labelHe": "כחול נייבי",
+      "palette": {
+        "brand": "#486bae",
+        "brandStrong": "#30549e",
+        "brandSoft": "#7b9ce1",
+        "brandTint": "#e3f0fc",
+        "onBrand": "#fffaf7",
+        "ink": "#1b1f28",
+        "inkSoft": "#515a69",
+        "line": "#d5dce9",
+        "surface": "#f9fcff",
+        "hero": [
+          "#c3e2f9",
+          "#c2e2f9",
+          "#b9dcf6",
+          "#acd7f4"
+        ],
+        "cta": [
+          "#426db4",
+          "#355fa8",
+          "#30549e"
+        ]
+      }
+    },
+    {
+      "id": "black-white",
+      "labelHe": "שחור לבן",
+      "palette": {
+        "brand": "#6c6c6c",
+        "brandStrong": "#585858",
+        "brandSoft": "#9d9d9d",
+        "brandTint": "#eeeeee",
+        "onBrand": "#fffaf7",
+        "ink": "#1f1f1f",
+        "inkSoft": "#595959",
+        "line": "#dbdbdb",
+        "surface": "#fbfbfb",
+        "hero": [
+          "#dddddd",
+          "#dddddd",
+          "#d6d6d6",
+          "#d0d0d0"
+        ],
+        "cta": [
+          "#2b2b2b",
+          "#1f1f1f",
+          "#121212"
+        ]
+      }
+    },
+    {
+      "id": "olive",
+      "labelHe": "זית",
+      "palette": {
+        "brand": "#697241",
+        "brandStrong": "#535f24",
+        "brandSoft": "#98a473",
+        "brandTint": "#f0efe5",
+        "onBrand": "#fffaf7",
+        "ink": "#1e201b",
+        "inkSoft": "#585b50",
+        "line": "#daddd4",
+        "surface": "#fbfcf9",
+        "hero": [
+          "#e3dec8",
+          "#e2ddc7",
+          "#ddd7be",
+          "#d8d1b4"
+        ],
+        "cta": [
+          "#6b743c",
+          "#5f672e",
+          "#535f24"
+        ]
+      }
+    },
+    {
+      "id": "copper",
+      "labelHe": "נחושת",
+      "palette": {
+        "brand": "#9f5726",
+        "brandStrong": "#8c3e00",
+        "brandSoft": "#d28a5a",
+        "brandTint": "#fceae5",
+        "onBrand": "#fffaf7",
+        "ink": "#261d18",
+        "inkSoft": "#66554b",
+        "line": "#e6d9d0",
+        "surface": "#fefbf9",
+        "hero": [
+          "#fad3cc",
+          "#fad2cb",
+          "#f7cbc2",
+          "#f6c2ba"
+        ],
+        "cta": [
+          "#a55522",
+          "#984809",
+          "#8c3e00"
+        ]
+      }
+    },
+    {
+      "id": "ocean",
+      "labelHe": "טורקיז",
+      "palette": {
+        "brand": "#007e84",
+        "brandStrong": "#00686f",
+        "brandSoft": "#47afb7",
+        "brandTint": "#e2f3f0",
+        "onBrand": "#fffaf7",
+        "ink": "#172122",
+        "inkSoft": "#495e5f",
+        "line": "#d0dfe0",
+        "surface": "#f8fcfc",
+        "hero": [
+          "#c3e7dd",
+          "#c1e6dd",
+          "#b7e1d7",
+          "#acddcf"
+        ],
+        "cta": [
+          "#008085",
+          "#007276",
+          "#00686f"
+        ]
+      }
+    },
+    {
+      "id": "lavender",
+      "labelHe": "לבנדר",
+      "palette": {
+        "brand": "#765e9e",
+        "brandStrong": "#64478d",
+        "brandSoft": "#a88fcf",
+        "brandTint": "#ecedfb",
+        "onBrand": "#fffaf7",
+        "ink": "#201d25",
+        "inkSoft": "#5c5665",
+        "line": "#ddd9e5",
+        "surface": "#fbfbfe",
+        "hero": [
+          "#d6dcf9",
+          "#d6dbf8",
+          "#cfd4f5",
+          "#c6cef4"
+        ],
+        "cta": [
+          "#765fa4",
+          "#6b5197",
+          "#64478d"
+        ]
+      }
+    }
+  ],
+  "verticals": [
+    {
+      "id": "nails",
+      "labelHe": "סטודיו לציפורניים",
+      "nounHe": "סטודיו לציפורניים",
+      "themeId": "rose",
+      "hero": {
+        "title": "ציפורניים נקיות, עדינות ומדויקות בתחושה של סטודיו פרטי",
+        "subtitle": "קבעי תור ללק ג׳ל, מבנה אנטומי או בנייה בחוויה רגועה, נשית ומוקפדת שמרגישה כמו אפליקציה קטנה שנבנתה בדיוק בשבילך."
+      },
+      "why": [
+        {
+          "title": "עבודה מדויקת",
+          "text": "כל פרט בעבודה חשוב — הגימור, הצורה, הדיוק. התוצאה צריכה להרגיש נקייה ומוקפדת גם מקרוב, לא רק להראות טוב בתמונה."
+        },
+        {
+          "title": "חוויה רגועה",
+          "text": "הסטודיו קטן ושקט. פגישה אחת בכל פעם, בלי המולה ובלי לחץ. מקום שמרגיש כמו פסק זמן נעים לעצמך."
+        },
+        {
+          "title": "מיקום ב{עיר}",
+          "text": "הסטודיו ממוקם ב{עיר} — קרוב מספיק כדי לחזור, עם ניווט ב-Waze מכאן מהאתר."
+        }
+      ],
+      "portalTips": {
+        "before": [
+          "הגיעי כמה דקות לפני שעת התור — כדי להתחיל בנחת.",
+          "לא מומלץ להסיר לק קיים לפני הביקור — נטפל בזה כאן.",
+          "ציפורניים נקיות ויבשות מאפשרות תוצאה טובה יותר."
+        ],
+        "aftercare": [
+          "שמן קוטיקולה יומי עוזר לשמר את הגימור ומאריך את חיי הציפורן.",
+          "הימנעי מחשיפה ממושכת למים — הרכי כפפות בזמן שטיפת כלים.",
+          "הסרה עצמית של הלק עלולה לפגוע בציפורן הטבעית — עדיף להגיע לסטודיו."
+        ]
+      },
+      "defaultFeatures": {
+        "courses": true,
+        "gallery": true,
+        "products": true
+      },
+      "starterServices": [
+        {
+          "name": "לק ג׳ל",
+          "description": "לק ג׳ל עמיד בגוון לבחירה.",
+          "durationMinutes": 60,
+          "price": 120,
+          "colorHex": "#E07A8A"
+        },
+        {
+          "name": "מבנה אנטומי",
+          "description": "חיזוק ומבנה לציפורן הטבעית.",
+          "durationMinutes": 75,
+          "price": 160,
+          "colorHex": "#B85268"
+        },
+        {
+          "name": "בנייה בג׳ל",
+          "description": "הארכת ציפורניים בג׳ל.",
+          "durationMinutes": 90,
+          "price": 220,
+          "colorHex": "#D0A070"
+        },
+        {
+          "name": "לק רגיל",
+          "description": "מניקור ולק רגיל.",
+          "durationMinutes": 45,
+          "price": 80,
+          "colorHex": "#C9826B"
+        },
+        {
+          "name": "רגליים",
+          "description": "טיפול ולק ברגליים.",
+          "durationMinutes": 30,
+          "price": 120,
+          "colorHex": "#8E9CC7"
+        }
+      ],
+      "starterMessages": [
+        {
+          "key": "starter:confirm",
+          "label": "אישור תור",
+          "purpose": "confirmation",
+          "treatments": [],
+          "body": "היי {{customerName}} 💅\nהתור שלך ל{{serviceName}} מאושר ל{{date}} בשעה {{time}}.\nמחכה לך! {{businessName}}"
+        },
+        {
+          "key": "starter:reminder",
+          "label": "תזכורת לתור",
+          "purpose": "reminder",
+          "treatments": [],
+          "body": "היי {{customerName}}, רק מזכירה שנפגשות ב{{date}} בשעה {{time}} ל{{serviceName}} 🌸\nכל הפרטים באזור האישי: {{personalAreaLink}}\nאם משהו השתנה, כתבי לי כאן."
+        },
+        {
+          "key": "starter:running-late",
+          "label": "עיכוב קטן",
+          "purpose": "general",
+          "treatments": [],
+          "body": "היי {{customerName}}, יש לי עיכוב קטן של כ־10 דקות. מצטערת ומחכה לך! 🙏"
+        },
+        {
+          "key": "starter:thanks-review",
+          "label": "תודה + ביקורת",
+          "purpose": "followup",
+          "treatments": [],
+          "body": "תודה שבאת, {{customerName}}! 💖\nאשמח מאוד אם תכתבי כמה מילים על החוויה — זה עוזר לי המון."
+        },
+        {
+          "key": "starter:book-next",
+          "label": "הזמנה לתור הבא",
+          "purpose": "marketing",
+          "treatments": [],
+          "body": "היי {{customerName}} 💅 הגיע הזמן לתור הבא?\nאפשר לקבוע כאן: {{bookingLink}}"
+        },
+        {
+          "key": "starter:gel-aftercare",
+          "label": "הוראות אחרי ג׳ל",
+          "purpose": "followup",
+          "treatments": [
+            "לק ג׳ל",
+            "מבנה אנטומי",
+            "בנייה בג׳ל"
+          ],
+          "body": "היי {{customerName}}, כמה טיפים לשמירה על הציפורניים 💅\n• כפפות בניקיון ובשטיפת כלים\n• שמן קוטיקולה כל ערב\n• לא להשתמש בציפורניים ככלי (לפתוח פחיות, לקלף מדבקות)\n• אם משהו נסדק או מתרומם — כתבי לי, לא לתלוש 🙏"
+        },
+        {
+          "key": "starter:gel-refill",
+          "label": "זמן למילוי",
+          "purpose": "marketing",
+          "treatments": [
+            "לק ג׳ל",
+            "מבנה אנטומי",
+            "בנייה בג׳ל"
+          ],
+          "body": "היי {{customerName}} 🌸 עברו כבר 3–4 שבועות מה{{serviceName}} — זה הזמן המושלם למילוי.\nלקביעת תור: {{bookingLink}}"
+        },
+        {
+          "key": "starter:build-prep",
+          "label": "הכנה לפני בנייה",
+          "purpose": "reminder",
+          "treatments": [
+            "בנייה בג׳ל"
+          ],
+          "body": "היי {{customerName}}, לקראת הבנייה ב{{date}} בשעה {{time}}:\n• להגיע עם ציפורניים נקיות, בלי לק\n• לא למרוח קרם ידיים באותו בוקר\n• אם יש לך תמונת השראה — שלחי לי מראש 💅"
+        },
+        {
+          "key": "starter:regular-polish-care",
+          "label": "שמירה על הלק",
+          "purpose": "followup",
+          "treatments": [
+            "לק רגיל"
+          ],
+          "body": "היי {{customerName}} 💅 כדי שהלק יחזיק:\n• בשעתיים הקרובות — בלי מים חמים ובלי שטיפת כלים\n• שכבת טופ נוספת אחרי כמה ימים מאריכה את החיים שלו"
+        },
+        {
+          "key": "starter:feet-prep",
+          "label": "לפני טיפול רגליים",
+          "purpose": "reminder",
+          "treatments": [
+            "רגליים"
+          ],
+          "body": "היי {{customerName}}, לקראת הטיפול ב{{date}} בשעה {{time}} — מומלץ להגיע בכפכפים או בנעליים פתוחות, כדי לא להרוס את הלק 🦶✨"
+        },
+        {
+          "key": "starter:feet-aftercare",
+          "label": "אחרי טיפול רגליים",
+          "purpose": "followup",
+          "treatments": [
+            "רגליים"
+          ],
+          "body": "תודה {{customerName}}! 🦶✨\nקרם לחות לכפות הרגליים כל ערב ישמור על התוצאה, ועדיף נעליים פתוחות היום."
+        }
+      ]
+    },
+    {
+      "id": "lashes",
+      "labelHe": "סטודיו לריסים",
+      "nounHe": "סטודיו לריסים",
+      "themeId": "noir-gold",
+      "hero": {
+        "title": "ריסים מלאים, טבעיים ומדויקים בתחושה של סטודיו פרטי",
+        "subtitle": "קבעי תור להרמת ריסים, להארכה או למילוי בחוויה רגועה ומוקפדת, עם מראה שמתאים בדיוק לך."
+      },
+      "why": [
+        {
+          "title": "עבודה עדינה ומדויקת",
+          "text": "כל ריס מקבל תשומת לב: התאמה לצורת העין, לכיוון הצמיחה ולמראה שאת אוהבת — טבעי או דרמטי."
+        },
+        {
+          "title": "חוויה רגועה",
+          "text": "הטיפול נעשה בשכיבה נוחה, בשקט ובלי לחץ. פגישה אחת בכל פעם — הרבה לקוחות פשוט נרדמות."
+        },
+        {
+          "title": "מיקום ב{עיר}",
+          "text": "הסטודיו ממוקם ב{עיר} — קרוב מספיק כדי לחזור למילוי."
+        }
+      ],
+      "portalTips": {
+        "before": [
+          "הגיעי כמה דקות לפני שעת התור — כדי להתחיל בנחת.",
+          "הגיעי בלי איפור עיניים ובלי מסקרה — כך הדבק נאחז טוב יותר.",
+          "מרכיבה עדשות מגע? עדיף להגיע עם משקפיים."
+        ],
+        "aftercare": [
+          "ב־24 השעות הראשונות הימנעי ממים, מאדים ומסאונה באזור העיניים.",
+          "הסירי איפור בעדינות, בלי מוצרים שמנוניים ובלי לשפשף את הריסים.",
+          "סרקי את הריסים כל בוקר במברשת נקייה — זה שומר על הצורה."
+        ]
+      },
+      "defaultFeatures": {
+        "courses": true,
+        "gallery": true,
+        "products": true
+      },
+      "starterServices": [
+        {
+          "name": "הרמת ריסים",
+          "description": "הרמה וצביעה של הריסים הטבעיים, למראה פתוח ומורם.",
+          "durationMinutes": 60,
+          "price": 180,
+          "colorHex": "#E07A8A"
+        },
+        {
+          "name": "הארכת ריסים קלאסית",
+          "description": "ריס אחד על כל ריס טבעי, למראה טבעי ומודגש.",
+          "durationMinutes": 120,
+          "price": 300,
+          "colorHex": "#B85268"
+        },
+        {
+          "name": "הארכת ריסים בנפח",
+          "description": "מניפות עדינות למראה מלא ודרמטי.",
+          "durationMinutes": 150,
+          "price": 380,
+          "colorHex": "#9E8FB8"
+        },
+        {
+          "name": "מילוי ריסים",
+          "description": "השלמת הריסים שנשרו, 2–3 שבועות אחרי ההארכה.",
+          "durationMinutes": 75,
+          "price": 180,
+          "colorHex": "#D0A070"
+        },
+        {
+          "name": "הסרת ריסים",
+          "description": "הסרה עדינה ובטוחה של הארכה קיימת.",
+          "durationMinutes": 30,
+          "price": 60,
+          "colorHex": "#8E9CC7"
+        }
+      ],
+      "starterMessages": [
+        {
+          "key": "starter:confirm",
+          "label": "אישור תור",
+          "purpose": "confirmation",
+          "treatments": [],
+          "body": "היי {{customerName}} ✨\nהתור שלך ל{{serviceName}} מאושר ל{{date}} בשעה {{time}}.\nמחכה לך! {{businessName}}"
+        },
+        {
+          "key": "starter:reminder",
+          "label": "תזכורת לתור",
+          "purpose": "reminder",
+          "treatments": [],
+          "body": "היי {{customerName}}, רק מזכירה שנפגשות ב{{date}} בשעה {{time}} ל{{serviceName}} 🌸\nכל הפרטים באזור האישי: {{personalAreaLink}}\nאם משהו השתנה, כתבי לי כאן."
+        },
+        {
+          "key": "starter:running-late",
+          "label": "עיכוב קטן",
+          "purpose": "general",
+          "treatments": [],
+          "body": "היי {{customerName}}, יש לי עיכוב קטן של כ־10 דקות. מצטערת ומחכה לך! 🙏"
+        },
+        {
+          "key": "starter:thanks-review",
+          "label": "תודה + ביקורת",
+          "purpose": "followup",
+          "treatments": [],
+          "body": "תודה שבאת, {{customerName}}! 💖\nאשמח מאוד אם תכתבי כמה מילים על החוויה — זה עוזר לי המון."
+        },
+        {
+          "key": "starter:book-next",
+          "label": "הזמנה לתור הבא",
+          "purpose": "marketing",
+          "treatments": [],
+          "body": "היי {{customerName}} ✨ הגיע הזמן לתור הבא?\nאפשר לקבוע כאן: {{bookingLink}}"
+        },
+        {
+          "key": "starter:lash-prep",
+          "label": "הכנה לפני הארכה",
+          "purpose": "reminder",
+          "treatments": [
+            "הארכת ריסים קלאסית",
+            "הארכת ריסים בנפח"
+          ],
+          "body": "היי {{customerName}}, לקראת התור ב{{date}} בשעה {{time}}:\n• להגיע בלי איפור עיניים ובלי מסקרה\n• עדשות מגע — עדיף להוריד לפני\n• הטיפול בשכיבה, אז כדאי להגיע בבגדים נוחים ✨"
+        },
+        {
+          "key": "starter:lash-aftercare",
+          "label": "הוראות אחרי הארכה",
+          "purpose": "followup",
+          "treatments": [
+            "הארכת ריסים קלאסית",
+            "הארכת ריסים בנפח",
+            "מילוי ריסים"
+          ],
+          "body": "היי {{customerName}}, כמה טיפים לשמירה על הריסים ✨\n• 24 שעות בלי מים, אדים וסאונה\n• בלי מסקרה ובלי מסיר איפור שמנוני\n• לסרק בעדינות כל בוקר\n• אם משהו מציק — כתבי לי, לא לתלוש 🙏"
+        },
+        {
+          "key": "starter:lash-refill",
+          "label": "זמן למילוי",
+          "purpose": "marketing",
+          "treatments": [
+            "הארכת ריסים קלאסית",
+            "הארכת ריסים בנפח"
+          ],
+          "body": "היי {{customerName}} ✨ עברו כבר 2–3 שבועות מה{{serviceName}} — זה הזמן המושלם למילוי.\nלקביעת תור: {{bookingLink}}"
+        },
+        {
+          "key": "starter:lash-lift-care",
+          "label": "אחרי הרמת ריסים",
+          "purpose": "followup",
+          "treatments": [
+            "הרמת ריסים"
+          ],
+          "body": "תודה {{customerName}}! ✨\nב־24 השעות הקרובות בלי מים ובלי מסקרה, כדי שההרמה תחזיק לאורך זמן."
+        }
+      ]
+    },
+    {
+      "id": "brows",
+      "labelHe": "סטודיו לגבות",
+      "nounHe": "סטודיו לגבות",
+      "themeId": "nude",
+      "hero": {
+        "title": "גבות מדויקות, טבעיות ומותאמות לפנים שלך",
+        "subtitle": "קבעי תור לעיצוב גבות, להרמה או לצביעה בחוויה רגועה ומוקפדת, עם מראה טבעי שמחמיא לך."
+      },
+      "why": [
+        {
+          "title": "התאמה לפנים",
+          "text": "כל עיצוב מתחיל במדידה ובהתאמה למבנה הפנים — כדי שהגבות ייראו שלך, רק מסודרות יותר."
+        },
+        {
+          "title": "חוויה רגועה",
+          "text": "הסטודיו קטן ושקט. פגישה אחת בכל פעם, בלי המולה ובלי לחץ. מקום שמרגיש כמו פסק זמן נעים לעצמך."
+        },
+        {
+          "title": "מיקום ב{עיר}",
+          "text": "הסטודיו ממוקם ב{עיר} — קרוב מספיק כדי לחזור."
+        }
+      ],
+      "portalTips": {
+        "before": [
+          "הגיעי כמה דקות לפני שעת התור — כדי להתחיל בנחת.",
+          "לא מומלץ למרוט או לגלח את הגבות בשבועיים שלפני הביקור — כך יש עם מה לעבוד.",
+          "הגיעי בלי איפור באזור הגבות."
+        ],
+        "aftercare": [
+          "ב־24 השעות הראשונות הימנעי ממים חמים, מאדים ומשמש ישירה על הגבות.",
+          "לא למרוט בין התורים — כך הצורה נשמרת וקל יותר לתחזק אותה.",
+          "אחרי הרמת גבות, שמן מזין בערב שומר על השערות רכות."
+        ]
+      },
+      "defaultFeatures": {
+        "courses": true,
+        "gallery": true,
+        "products": true
+      },
+      "starterServices": [
+        {
+          "name": "עיצוב גבות",
+          "description": "עיצוב בשעווה ובפינצטה לפי מבנה הפנים.",
+          "durationMinutes": 30,
+          "price": 80,
+          "colorHex": "#E07A8A"
+        },
+        {
+          "name": "עיצוב וצביעת גבות",
+          "description": "עיצוב וצביעה בגוון שמתאים לך.",
+          "durationMinutes": 45,
+          "price": 120,
+          "colorHex": "#B85268"
+        },
+        {
+          "name": "הרמת גבות",
+          "description": "סידור השערות בכיוון אחיד, למראה מלא ומסודר.",
+          "durationMinutes": 60,
+          "price": 200,
+          "colorHex": "#D0A070"
+        },
+        {
+          "name": "הסרת שפם",
+          "description": "הסרה עדינה בשעווה או בחוט.",
+          "durationMinutes": 15,
+          "price": 40,
+          "colorHex": "#8E9CC7"
+        }
+      ],
+      "starterMessages": [
+        {
+          "key": "starter:confirm",
+          "label": "אישור תור",
+          "purpose": "confirmation",
+          "treatments": [],
+          "body": "היי {{customerName}} ✨\nהתור שלך ל{{serviceName}} מאושר ל{{date}} בשעה {{time}}.\nמחכה לך! {{businessName}}"
+        },
+        {
+          "key": "starter:reminder",
+          "label": "תזכורת לתור",
+          "purpose": "reminder",
+          "treatments": [],
+          "body": "היי {{customerName}}, רק מזכירה שנפגשות ב{{date}} בשעה {{time}} ל{{serviceName}} 🌸\nכל הפרטים באזור האישי: {{personalAreaLink}}\nאם משהו השתנה, כתבי לי כאן."
+        },
+        {
+          "key": "starter:running-late",
+          "label": "עיכוב קטן",
+          "purpose": "general",
+          "treatments": [],
+          "body": "היי {{customerName}}, יש לי עיכוב קטן של כ־10 דקות. מצטערת ומחכה לך! 🙏"
+        },
+        {
+          "key": "starter:thanks-review",
+          "label": "תודה + ביקורת",
+          "purpose": "followup",
+          "treatments": [],
+          "body": "תודה שבאת, {{customerName}}! 💖\nאשמח מאוד אם תכתבי כמה מילים על החוויה — זה עוזר לי המון."
+        },
+        {
+          "key": "starter:book-next",
+          "label": "הזמנה לתור הבא",
+          "purpose": "marketing",
+          "treatments": [],
+          "body": "היי {{customerName}} ✨ הגיע הזמן לתור הבא?\nאפשר לקבוע כאן: {{bookingLink}}"
+        },
+        {
+          "key": "starter:brow-aftercare",
+          "label": "אחרי עיצוב גבות",
+          "purpose": "followup",
+          "treatments": [
+            "עיצוב גבות",
+            "עיצוב וצביעת גבות"
+          ],
+          "body": "תודה {{customerName}}! ✨\nב־24 השעות הקרובות בלי מים חמים, אדים ושמש ישירה על הגבות. ולמרות הפיתוי — בלי למרוט בין התורים 🙏"
+        },
+        {
+          "key": "starter:brow-refresh",
+          "label": "זמן לעיצוב הבא",
+          "purpose": "marketing",
+          "treatments": [
+            "עיצוב גבות",
+            "עיצוב וצביעת גבות"
+          ],
+          "body": "היי {{customerName}} ✨ עברו כבר 3–4 שבועות מה{{serviceName}} — זה הזמן לרענן את הצורה.\nלקביעת תור: {{bookingLink}}"
+        },
+        {
+          "key": "starter:brow-lift-prep",
+          "label": "הכנה לפני הרמת גבות",
+          "purpose": "reminder",
+          "treatments": [
+            "הרמת גבות"
+          ],
+          "body": "היי {{customerName}}, לקראת הרמת הגבות ב{{date}} בשעה {{time}}:\n• להגיע בלי איפור באזור הגבות\n• לא למרוט ולא לגלח בשבועיים האחרונים\n• אם יש לך תמונת השראה — שלחי לי מראש ✨"
+        },
+        {
+          "key": "starter:brow-lift-care",
+          "label": "אחרי הרמת גבות",
+          "purpose": "followup",
+          "treatments": [
+            "הרמת גבות"
+          ],
+          "body": "תודה {{customerName}}! ✨\n24 שעות בלי מים ובלי איפור על הגבות, ושמן מזין בערב ישמור על התוצאה."
+        }
+      ]
+    },
+    {
+      "id": "makeup",
+      "labelHe": "סטודיו לאיפור",
+      "nounHe": "סטודיו לאיפור",
+      "themeId": "noir-gold",
+      "hero": {
+        "title": "איפור שמחמיא לך — מדויק, עמיד ומרגיש כמוך",
+        "subtitle": "קבעי תור לאיפור ערב, לאיפור כלה או לסדנה אישית בחוויה רגועה ומוקפדת, עם מראה שנשאר יפה עד סוף האירוע."
+      },
+      "why": [
+        {
+          "title": "התאמה אישית",
+          "text": "האיפור נבנה סביב הפנים, העור והסגנון שלך — לא תבנית אחת לכולן."
+        },
+        {
+          "title": "עמידות לאורך האירוע",
+          "text": "חומרים מקצועיים וטכניקות שמחזיקים מהצילומים ועד הריקוד האחרון."
+        },
+        {
+          "title": "מיקום ב{עיר}",
+          "text": "הסטודיו ממוקם ב{עיר}, עם ניווט ב-Waze מכאן מהאתר."
+        }
+      ],
+      "portalTips": {
+        "before": [
+          "הגיעי כמה דקות לפני שעת התור — כדי להתחיל בנחת.",
+          "הגיעי עם פנים נקיות ולחות, בלי איפור.",
+          "יש לך תמונת השראה או את צבע השמלה? שלחי מראש."
+        ],
+        "aftercare": [
+          "ספגי ברקמה בעדינות במקום לשפשף — כך האיפור נשמר.",
+          "בסוף היום הסירי את האיפור במסיר עדין ושטפי במים פושרים.",
+          "אחרי ההסרה מרחי קרם לחות — העור יודה לך מחר בבוקר."
+        ]
+      },
+      "defaultFeatures": {
+        "courses": true,
+        "gallery": true,
+        "products": true
+      },
+      "starterServices": [
+        {
+          "name": "איפור ערב",
+          "description": "איפור מקצועי ועמיד לאירוע, לפי הסגנון שלך.",
+          "durationMinutes": 60,
+          "price": 350,
+          "colorHex": "#E07A8A"
+        },
+        {
+          "name": "איפור כלה",
+          "description": "איפור ליום החתונה, אחרי התאמה אישית מראש.",
+          "durationMinutes": 120,
+          "price": 1500,
+          "colorHex": "#B85268"
+        },
+        {
+          "name": "ניסיון איפור כלה",
+          "description": "פגישת ניסיון לבניית הלוק המושלם ליום הגדול.",
+          "durationMinutes": 90,
+          "price": 500,
+          "colorHex": "#D0A070"
+        },
+        {
+          "name": "סדנת איפור אישית",
+          "description": "טכניקות שמתאימות לפנים שלך, עם המוצרים שלך.",
+          "durationMinutes": 120,
+          "price": 600,
+          "colorHex": "#9E8FB8"
+        }
+      ],
+      "starterMessages": [
+        {
+          "key": "starter:confirm",
+          "label": "אישור תור",
+          "purpose": "confirmation",
+          "treatments": [],
+          "body": "היי {{customerName}} ✨\nהתור שלך ל{{serviceName}} מאושר ל{{date}} בשעה {{time}}.\nמחכה לך! {{businessName}}"
+        },
+        {
+          "key": "starter:reminder",
+          "label": "תזכורת לתור",
+          "purpose": "reminder",
+          "treatments": [],
+          "body": "היי {{customerName}}, רק מזכירה שנפגשות ב{{date}} בשעה {{time}} ל{{serviceName}} 🌸\nכל הפרטים באזור האישי: {{personalAreaLink}}\nאם משהו השתנה, כתבי לי כאן."
+        },
+        {
+          "key": "starter:running-late",
+          "label": "עיכוב קטן",
+          "purpose": "general",
+          "treatments": [],
+          "body": "היי {{customerName}}, יש לי עיכוב קטן של כ־10 דקות. מצטערת ומחכה לך! 🙏"
+        },
+        {
+          "key": "starter:thanks-review",
+          "label": "תודה + ביקורת",
+          "purpose": "followup",
+          "treatments": [],
+          "body": "תודה שבאת, {{customerName}}! 💖\nאשמח מאוד אם תכתבי כמה מילים על החוויה — זה עוזר לי המון."
+        },
+        {
+          "key": "starter:book-next",
+          "label": "הזמנה לתור הבא",
+          "purpose": "marketing",
+          "treatments": [],
+          "body": "היי {{customerName}} ✨ הגיע הזמן לתור הבא?\nאפשר לקבוע כאן: {{bookingLink}}"
+        },
+        {
+          "key": "starter:makeup-prep",
+          "label": "הכנה לפני איפור",
+          "purpose": "reminder",
+          "treatments": [
+            "איפור ערב",
+            "איפור כלה",
+            "ניסיון איפור כלה"
+          ],
+          "body": "היי {{customerName}}, לקראת האיפור ב{{date}} בשעה {{time}}:\n• להגיע עם פנים נקיות ולחות, בלי איפור\n• אם יש תמונת השראה או צבע שמלה — שלחי לי מראש\n• שיער אסוף יעזור לי לעבוד בנוחות ✨"
+        },
+        {
+          "key": "starter:makeup-care",
+          "label": "שמירה על האיפור",
+          "purpose": "followup",
+          "treatments": [
+            "איפור ערב",
+            "איפור כלה"
+          ],
+          "body": "תודה {{customerName}}! ✨\nכדי שהאיפור יחזיק: לספוג ברקמה בעדינות במקום לשפשף, ובסוף הערב להסיר במסיר עדין ולמרוח קרם לחות."
+        },
+        {
+          "key": "starter:bridal-trial-followup",
+          "label": "אחרי ניסיון כלה",
+          "purpose": "followup",
+          "treatments": [
+            "ניסיון איפור כלה"
+          ],
+          "body": "תודה {{customerName}}! 💖 איך הרגשת עם הלוק? אם יש משהו שתרצי לשנות — כתבי לי ונעדכן לפני היום הגדול."
+        }
+      ]
+    },
+    {
+      "id": "spa",
+      "labelHe": "ספא וטיפולי גוף",
+      "nounHe": "ספא",
+      "themeId": "sage",
+      "hero": {
+        "title": "רגע של שקט — טיפולים מפנקים בתחושה של ספא פרטי",
+        "subtitle": "קבעי תור לעיסוי, לטיפול פנים או לטיפול גוף, וקחי לעצמך זמן לנשום, להירגע ולהתחדש."
+      },
+      "why": [
+        {
+          "title": "מגע מקצועי",
+          "text": "טיפולים מדויקים בידיים מנוסות, עם שמנים וחומרים איכותיים שנבחרו בקפידה."
+        },
+        {
+          "title": "שקט ופרטיות",
+          "text": "חדר טיפולים שקט ופגישה אחת בכל פעם — בלי המולה ובלי למהר. זמן שהוא רק שלך."
+        },
+        {
+          "title": "מיקום ב{עיר}",
+          "text": "הספא ממוקם ב{עיר}, עם ניווט ב-Waze מכאן מהאתר."
+        }
+      ],
+      "portalTips": {
+        "before": [
+          "הגיעי כמה דקות לפני שעת התור — כדי להתחיל בנחת.",
+          "בהריון, עם כאבים או רגישויות? ספרי לנו מראש, כדי שנתאים את הטיפול.",
+          "עדיף לא לאכול ארוחה כבדה בשעה שלפני הטיפול."
+        ],
+        "aftercare": [
+          "שתי הרבה מים אחרי הטיפול — זה עוזר לגוף להשתחרר.",
+          "תני לעצמך כמה שעות של מנוחה, בלי מאמץ גופני.",
+          "עדיף לוותר על מקלחת חמה מאוד בשעות שאחרי הטיפול, כדי שהשמנים ייספגו."
+        ]
+      },
+      "defaultFeatures": {
+        "courses": false,
+        "gallery": true,
+        "products": true
+      },
+      "starterServices": [
+        {
+          "name": "עיסוי שוודי",
+          "description": "עיסוי מרגיע לכל הגוף, בלחץ מותאם אישית.",
+          "durationMinutes": 60,
+          "price": 320,
+          "colorHex": "#5E9B8A"
+        },
+        {
+          "name": "עיסוי רקמות עמוק",
+          "description": "עיסוי ממוקד לשחרור שרירים תפוסים.",
+          "durationMinutes": 60,
+          "price": 360,
+          "colorHex": "#A8B8A6"
+        },
+        {
+          "name": "עיסוי באבנים חמות",
+          "description": "חום עמוק ומרגיע עם אבני בזלת חמות.",
+          "durationMinutes": 75,
+          "price": 400,
+          "colorHex": "#B08A7A"
+        },
+        {
+          "name": "טיפול פנים קלאסי",
+          "description": "ניקוי, פילינג ומסכה מותאמת לסוג העור.",
+          "durationMinutes": 60,
+          "price": 300,
+          "colorHex": "#E07A8A"
+        },
+        {
+          "name": "פילינג גוף",
+          "description": "פילינג עדין לעור רך וזוהר.",
+          "durationMinutes": 45,
+          "price": 250,
+          "colorHex": "#D0A070"
+        }
+      ],
+      "starterMessages": [
+        {
+          "key": "starter:confirm",
+          "label": "אישור תור",
+          "purpose": "confirmation",
+          "treatments": [],
+          "body": "היי {{customerName}} 🌿\nהתור שלך ל{{serviceName}} מאושר ל{{date}} בשעה {{time}}.\nמחכה לך! {{businessName}}"
+        },
+        {
+          "key": "starter:reminder",
+          "label": "תזכורת לתור",
+          "purpose": "reminder",
+          "treatments": [],
+          "body": "היי {{customerName}}, רק מזכירה שנפגשות ב{{date}} בשעה {{time}} ל{{serviceName}} 🌸\nכל הפרטים באזור האישי: {{personalAreaLink}}\nאם משהו השתנה, כתבי לי כאן."
+        },
+        {
+          "key": "starter:running-late",
+          "label": "עיכוב קטן",
+          "purpose": "general",
+          "treatments": [],
+          "body": "היי {{customerName}}, יש לי עיכוב קטן של כ־10 דקות. מצטערת ומחכה לך! 🙏"
+        },
+        {
+          "key": "starter:thanks-review",
+          "label": "תודה + ביקורת",
+          "purpose": "followup",
+          "treatments": [],
+          "body": "תודה שבאת, {{customerName}}! 💖\nאשמח מאוד אם תכתבי כמה מילים על החוויה — זה עוזר לי המון."
+        },
+        {
+          "key": "starter:book-next",
+          "label": "הזמנה לתור הבא",
+          "purpose": "marketing",
+          "treatments": [],
+          "body": "היי {{customerName}} 🌿 הגיע הזמן לתור הבא?\nאפשר לקבוע כאן: {{bookingLink}}"
+        },
+        {
+          "key": "starter:massage-prep",
+          "label": "לפני עיסוי",
+          "purpose": "reminder",
+          "treatments": [
+            "עיסוי שוודי",
+            "עיסוי רקמות עמוק",
+            "עיסוי באבנים חמות"
+          ],
+          "body": "היי {{customerName}}, לקראת העיסוי ב{{date}} בשעה {{time}} 🌿\n• עדיף לא לאכול ארוחה כבדה בשעה שלפני\n• בהריון, עם כאבים או רגישויות? ספרי לי מראש\n• כדאי להגיע כמה דקות קודם, כדי להתחיל בנחת"
+        },
+        {
+          "key": "starter:massage-aftercare",
+          "label": "אחרי עיסוי",
+          "purpose": "followup",
+          "treatments": [
+            "עיסוי שוודי",
+            "עיסוי רקמות עמוק",
+            "עיסוי באבנים חמות"
+          ],
+          "body": "תודה {{customerName}}! 🌿\nשתי הרבה מים היום ותני לגוף לנוח — ככה ההשפעה של העיסוי נמשכת."
+        },
+        {
+          "key": "starter:facial-aftercare",
+          "label": "אחרי טיפול פנים",
+          "purpose": "followup",
+          "treatments": [
+            "טיפול פנים קלאסי"
+          ],
+          "body": "תודה {{customerName}}! 🌿\nב־24 השעות הקרובות בלי איפור כבד ובלי פילינג, ובבוקר תמיד קרם הגנה."
+        }
+      ]
+    },
+    {
+      "id": "hair",
+      "labelHe": "סלון שיער",
+      "nounHe": "סלון שיער",
+      "themeId": "slate",
+      "hero": {
+        "title": "שיער שמרגיש כמוך — תספורת, צבע וטיפוח מדויקים",
+        "subtitle": "קבעי תור לתספורת, לצבע או לפן בחוויה רגועה ומוקפדת, עם תוצאה שקל לשמור עליה גם בבית."
+      },
+      "why": [
+        {
+          "title": "התאמה אישית",
+          "text": "תספורת וצבע שמתאימים למבנה הפנים, לסוג השיער ולזמן שיש לך בבוקר."
+        },
+        {
+          "title": "חוויה רגועה",
+          "text": "תור אחד בכל פעם, בלי המולה ובלי לחץ — זמן לשבת, ליהנות ולצאת מחודשת."
+        },
+        {
+          "title": "מיקום ב{עיר}",
+          "text": "הסלון ממוקם ב{עיר}, עם ניווט ב-Waze מכאן מהאתר."
+        }
+      ],
+      "portalTips": {
+        "before": [
+          "הגיעי כמה דקות לפני שעת התור — כדי להתחיל בנחת.",
+          "יש לך תמונת השראה? הביאי אותה — זה עוזר לדייק את התוצאה.",
+          "לפני צבע עדיף לא לחפוף את השיער ביום התור."
+        ],
+        "aftercare": [
+          "אחרי צבע, חכי 48 שעות לפני החפיפה הראשונה.",
+          "שמפו ומרכך ללא סולפטים שומרים על הצבע לאורך זמן.",
+          "הגני על השיער מחום — ספריי הגנה לפני פן או מחליק."
+        ]
+      },
+      "defaultFeatures": {
+        "courses": false,
+        "gallery": true,
+        "products": true
+      },
+      "starterServices": [
+        {
+          "name": "תספורת נשים",
+          "description": "תספורת מותאמת אישית, כולל חפיפה ופן קל.",
+          "durationMinutes": 45,
+          "price": 180,
+          "colorHex": "#E07A8A"
+        },
+        {
+          "name": "צבע שורש",
+          "description": "צבע לשורשים בגוון הקבוע שלך.",
+          "durationMinutes": 90,
+          "price": 250,
+          "colorHex": "#B85268"
+        },
+        {
+          "name": "גוונים",
+          "description": "גוונים עדינים או בולטים, לפי הסגנון שלך.",
+          "durationMinutes": 150,
+          "price": 450,
+          "colorHex": "#D0A070"
+        },
+        {
+          "name": "פן",
+          "description": "פן חלק או גלי — לאירוע, או סתם כי מגיע לך.",
+          "durationMinutes": 45,
+          "price": 120,
+          "colorHex": "#9E8FB8"
+        },
+        {
+          "name": "החלקה",
+          "description": "החלקה לשיער חלק ומבריק לאורך חודשים.",
+          "durationMinutes": 180,
+          "price": 800,
+          "colorHex": "#7D6A72"
+        }
+      ],
+      "starterMessages": [
+        {
+          "key": "starter:confirm",
+          "label": "אישור תור",
+          "purpose": "confirmation",
+          "treatments": [],
+          "body": "היי {{customerName}} ✨\nהתור שלך ל{{serviceName}} מאושר ל{{date}} בשעה {{time}}.\nמחכה לך! {{businessName}}"
+        },
+        {
+          "key": "starter:reminder",
+          "label": "תזכורת לתור",
+          "purpose": "reminder",
+          "treatments": [],
+          "body": "היי {{customerName}}, רק מזכירה שנפגשות ב{{date}} בשעה {{time}} ל{{serviceName}} 🌸\nכל הפרטים באזור האישי: {{personalAreaLink}}\nאם משהו השתנה, כתבי לי כאן."
+        },
+        {
+          "key": "starter:running-late",
+          "label": "עיכוב קטן",
+          "purpose": "general",
+          "treatments": [],
+          "body": "היי {{customerName}}, יש לי עיכוב קטן של כ־10 דקות. מצטערת ומחכה לך! 🙏"
+        },
+        {
+          "key": "starter:thanks-review",
+          "label": "תודה + ביקורת",
+          "purpose": "followup",
+          "treatments": [],
+          "body": "תודה שבאת, {{customerName}}! 💖\nאשמח מאוד אם תכתבי כמה מילים על החוויה — זה עוזר לי המון."
+        },
+        {
+          "key": "starter:book-next",
+          "label": "הזמנה לתור הבא",
+          "purpose": "marketing",
+          "treatments": [],
+          "body": "היי {{customerName}} ✨ הגיע הזמן לתור הבא?\nאפשר לקבוע כאן: {{bookingLink}}"
+        },
+        {
+          "key": "starter:color-aftercare",
+          "label": "אחרי צבע",
+          "purpose": "followup",
+          "treatments": [
+            "צבע שורש",
+            "גוונים"
+          ],
+          "body": "תודה {{customerName}}! ✨ כדי שהצבע יחזיק:\n• 48 שעות בלי חפיפה\n• שמפו ומרכך ללא סולפטים\n• ספריי הגנה לפני פן או מחליק"
+        },
+        {
+          "key": "starter:color-refresh",
+          "label": "זמן לצבע",
+          "purpose": "marketing",
+          "treatments": [
+            "צבע שורש"
+          ],
+          "body": "היי {{customerName}} ✨ עברו כבר כ־6 שבועות מה{{serviceName}} — זה הזמן לרענן את הצבע.\nלקביעת תור: {{bookingLink}}"
+        },
+        {
+          "key": "starter:cut-next",
+          "label": "זמן לתספורת",
+          "purpose": "marketing",
+          "treatments": [
+            "תספורת נשים"
+          ],
+          "body": "היי {{customerName}} ✨ עברו כבר כ־8 שבועות מהתספורת — רוצה לקבוע את הבאה?\nלקביעת תור: {{bookingLink}}"
+        },
+        {
+          "key": "starter:straightening-aftercare",
+          "label": "אחרי החלקה",
+          "purpose": "followup",
+          "treatments": [
+            "החלקה"
+          ],
+          "body": "תודה {{customerName}}! ✨\n72 שעות בלי חפיפה, בלי גומיות ובלי סיכות — כדי שההחלקה תחזיק לאורך זמן."
+        }
+      ]
+    },
+    {
+      "id": "generic",
+      "labelHe": "עסק אחר (כללי)",
+      "nounHe": "סטודיו",
+      "themeId": "slate",
+      "hero": {
+        "title": "חוויה אישית, רגועה ומדויקת",
+        "subtitle": "קבעי תור בכמה צעדים קצרים, לשירות מקצועי בגישה נעימה ובקצב שמתאים לך."
+      },
+      "why": [
+        {
+          "title": "עבודה מקצועית",
+          "text": "כל פרט חשוב — מההכנה ועד התוצאה. עבודה מסודרת, נקייה ומוקפדת, שמרגישה טוב גם אחרי שיוצאים."
+        },
+        {
+          "title": "חוויה רגועה",
+          "text": "פגישה אחת בכל פעם, בלי המולה ובלי לחץ. מקום שמרגיש כמו פסק זמן נעים לעצמך."
+        },
+        {
+          "title": "מיקום ב{עיר}",
+          "text": "הסטודיו ממוקם ב{עיר}, עם ניווט ב-Waze מכאן מהאתר."
+        }
+      ],
+      "portalTips": {
+        "before": [
+          "הגיעי כמה דקות לפני שעת התור — כדי להתחיל בנחת.",
+          "יש משהו שחשוב שנדע מראש? כתבי לנו בוואטסאפ.",
+          "צריכה לבטל או לשנות? עדכני אותנו מוקדם ככל האפשר."
+        ],
+        "aftercare": [
+          "שמרי על ההמלצות שקיבלת בסוף הפגישה — הן מותאמות לך.",
+          "כדאי לקבוע את התור הבא מראש, כדי לשמור על הרצף.",
+          "עלתה שאלה אחרי הטיפול? אנחנו כאן בוואטסאפ."
+        ]
+      },
+      "defaultFeatures": {
+        "courses": false,
+        "gallery": true,
+        "products": false
+      },
+      "starterServices": [
+        {
+          "name": "פגישת ייעוץ",
+          "description": "היכרות, התאמה ותכנון הטיפול.",
+          "durationMinutes": 30,
+          "price": 100,
+          "colorHex": "#8E9CC7"
+        },
+        {
+          "name": "טיפול בסיסי",
+          "description": "טיפול מלא בקצב רגוע.",
+          "durationMinutes": 60,
+          "price": 200,
+          "colorHex": "#E07A8A"
+        },
+        {
+          "name": "טיפול מורחב",
+          "description": "טיפול ארוך יותר, עם תוספות לבחירה.",
+          "durationMinutes": 90,
+          "price": 300,
+          "colorHex": "#B85268"
+        }
+      ],
+      "starterMessages": [
+        {
+          "key": "starter:confirm",
+          "label": "אישור תור",
+          "purpose": "confirmation",
+          "treatments": [],
+          "body": "היי {{customerName}} ✨\nהתור שלך ל{{serviceName}} מאושר ל{{date}} בשעה {{time}}.\nמחכה לך! {{businessName}}"
+        },
+        {
+          "key": "starter:reminder",
+          "label": "תזכורת לתור",
+          "purpose": "reminder",
+          "treatments": [],
+          "body": "היי {{customerName}}, רק מזכירה שנפגשות ב{{date}} בשעה {{time}} ל{{serviceName}} 🌸\nכל הפרטים באזור האישי: {{personalAreaLink}}\nאם משהו השתנה, כתבי לי כאן."
+        },
+        {
+          "key": "starter:running-late",
+          "label": "עיכוב קטן",
+          "purpose": "general",
+          "treatments": [],
+          "body": "היי {{customerName}}, יש לי עיכוב קטן של כ־10 דקות. מצטערת ומחכה לך! 🙏"
+        },
+        {
+          "key": "starter:thanks-review",
+          "label": "תודה + ביקורת",
+          "purpose": "followup",
+          "treatments": [],
+          "body": "תודה שבאת, {{customerName}}! 💖\nאשמח מאוד אם תכתבי כמה מילים על החוויה — זה עוזר לי המון."
+        },
+        {
+          "key": "starter:book-next",
+          "label": "הזמנה לתור הבא",
+          "purpose": "marketing",
+          "treatments": [],
+          "body": "היי {{customerName}} ✨ הגיע הזמן לתור הבא?\nאפשר לקבוע כאן: {{bookingLink}}"
+        },
+        {
+          "key": "starter:followup-care",
+          "label": "אחרי הטיפול",
+          "purpose": "followup",
+          "treatments": [
+            "טיפול בסיסי",
+            "טיפול מורחב"
+          ],
+          "body": "תודה {{customerName}}! ✨\nאם עולה שאלה אחרי הטיפול — כתבי לי כאן, אני זמינה."
+        }
+      ]
+    }
+  ],
+  "serviceColors": [
+    "#E07A8A",
+    "#B85268",
+    "#D0A070",
+    "#C9826B",
+    "#A8B8A6",
+    "#5E9B8A",
+    "#8E9CC7",
+    "#9E8FB8",
+    "#B08A7A",
+    "#7D6A72"
+  ]
+}

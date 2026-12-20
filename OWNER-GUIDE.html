@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>פתיחת החשבונות שלך — האתר החדש</title>
+<style>
+  body { margin:0; font:16px/1.7 system-ui, "Segoe UI", Arial, sans-serif; background:#faf7fb; color:#2b2530; }
+  main { max-width:760px; margin:0 auto; padding:20px; }
+  h1 { font-size:24px; } h2 { font-size:18px; margin-top:28px; }
+  .step { background:#fff; border:1px solid #ebe3ef; border-radius:16px; padding:14px 18px; margin:12px 0; }
+  ol { padding-inline-start:22px; } code { direction:ltr; display:inline-block; background:#f3eef6; padding:1px 6px; border-radius:6px; }
+  .box { background:#fff7e8; border:1px solid #f0dcb0; border-radius:12px; padding:10px 14px; }
+  a { color:#7b4fb3; }
+</style>
+</head>
+<body>
+<main>
+<h1>פתיחת החשבונות שלך לאתר החדש</h1>
+<p>האתר שלך יושב על חשבונות שלך — הם שייכים לך מהרגע הראשון. זה לוקח כ־15 דקות, ופעם אחת בלבד. בסוף שולחים את המפתחות למי שבונה לך את האתר (בהודעה פרטית, לא בקבוצה).</p>
+<div class="box">אם יש שאלה באמצע — עוצרים ושואלים. אין כאן שום תשלום חובה: כל החשבונות מתחילים בחינם.</div>
+
+<div class="step">
+<h2>1. Gmail של העסק</h2>
+<ol>
+  <li>אם עוד אין: <a href="https://accounts.google.com/signup" target="_blank">accounts.google.com/signup</a> → חשבון חדש בשם העסק.</li>
+  <li>שולחים את כתובת ה־Gmail.</li>
+  <li>כדי שהאתר ישלח מיילים ללקוחות: <a href="https://myaccount.google.com/security" target="_blank">myaccount.google.com/security</a> → מפעילים <b>אימות דו־שלבי</b>.</li>
+  <li><a href="https://myaccount.google.com/apppasswords" target="_blank">myaccount.google.com/apppasswords</a> → שם: "האתר" → <b>Create</b> → מעתיקים את 16 האותיות ושולחים.</li>
+</ol>
+</div>
+
+<div class="step">
+<h2>2. Neon — מסד הנתונים</h2>
+<ol>
+  <li><a href="https://neon.tech" target="_blank">neon.tech</a> → <b>Sign up</b> עם ה־Gmail של העסק.</li>
+  <li>New Project → שם: שם העסק → אזור: <b>Frankfurt</b> → Create.</li>
+  <li>בלוח: <b>Connect</b> → מעתיקים את ה־Connection string (מתחיל ב־<code>postgresql://</code>) ושולחים.</li>
+  <li>Settings → <b>Project ID</b> → מעתיקים ושולחים.</li>
+  <li>החשבון שלך (למעלה) → Account settings → <b>API keys</b> → Create new API key → מעתיקים ושולחים. (בזכותו כל עדכון נבדק קודם על עותק של הנתונים שלך — הנתונים עצמם לא משתנים בבדיקה.)</li>
+</ol>
+</div>
+
+<div class="step">
+<h2>3. Vercel — האתר עצמו</h2>
+<ol>
+  <li><a href="https://vercel.com/signup" target="_blank">vercel.com/signup</a> → נרשמים עם ה־Gmail של העסק.</li>
+  <li>התמונה שלך (למעלה) → <b>Account Settings</b> → <b>Tokens</b> → Create → שם: "עדכונים" → Scope: החשבון שלך → Expiration: <b>No expiration</b> → Create.</li>
+  <li>מעתיקים את ה־Token ושולחים.</li>
+</ol>
+<p style="font-size:14px;color:#6e6475">הערה: התוכנית החינמית של Vercel מיועדת לשימוש לא מסחרי. לעסק מומלץ Vercel Pro — זו בחירה שלך.</p>
+</div>
+
+<div class="step">
+<h2>4. (לא חובה) Gemini — הבוט והקריאה האוטומטית של צילומי מסך</h2>
+<ol>
+  <li><a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a> → נכנסים עם ה־Gmail של העסק → <b>Create API key</b> → שולחים.</li>
+</ol>
+</div>
+
+<h2>מה שולחים בסוף</h2>
+<ul>
+  <li>כתובת Gmail + סיסמת האפליקציה (16 אותיות)</li>
+  <li>Neon: Connection string, Project ID, API key</li>
+  <li>Vercel: Token</li>
+  <li>(אם רוצים) Gemini API key</li>
+</ul>
+<p>זהו. את כל השאר עושים בשבילך — האתר עולה, ומעכשיו כל עדכון נבדק לפני שהוא מגיע אלייך.</p>
+</main>
+</body>
+</html>

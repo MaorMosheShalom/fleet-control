@@ -38,7 +38,7 @@ function loadSodium() {
 function showTab(tab) {
   for (const x of document.querySelectorAll("#tabs button")) x.classList.toggle("on", x.dataset.tab === tab);
   for (const p of document.querySelectorAll("[data-panel]")) p.hidden = p.dataset.panel !== tab;
-  if (tab === "updates") renderUpdates();
+  if (tab === "updates") { renderUpdates(); pollActivity(); }
   if (tab === "new") renderDrafts();
   if (tab === "guide") renderGuide($("guide"), STATE, { local: LOCAL, showTab });
   window.scrollTo({ top: 0 });
@@ -95,25 +95,34 @@ async function load() {
     if (!st.connected) { showTab("settings"); return; }
     STATE = await api("GET", "/api/overview");
     const v = STATE.vendor || {}; $("vName").value = v.name || ""; $("vWa").value = v.whatsapp || ""; $("vPhone").value = v.phone || ""; $("vEmail").value = v.email || "";
-    renderBusinesses(); renderPrices(); renderNewForm();
+    ACTIVITY = await api("GET", "/api/activity").catch(() => ACTIVITY);
+    renderBusinesses(); renderPrices(); renderNewForm(); renderLive();
+    if (!document.querySelector('[data-panel="updates"]').hidden) await renderUpdates();
+    clearTimeout(pollTimer); pollTimer = setTimeout(pollActivity, running().length ? 20000 : 60000);
   } catch (e) { note(e.message, true); }
-}
-function statusLine(b) {
-  const s = b.status;
-  if (!s) return "<span class='warn'>עדיין לא נבדק</span>";
-  return s.ok ? `<span class="ok">✓ עבר</span> <span class="hint">${new Date(s.testedAt).toLocaleString("he-IL")}</span>` : `<span class="bad">✗ נכשל</span> <span class="hint"></span>`;
 }
 function renderBusinesses() {
   const box = $("bizList"); box.innerHTML = "";
   for (const b of STATE.businesses) {
     const el = document.createElement("div"); el.className = "biz"; el.dataset.biz = b.id;
-    el.innerHTML = `<div class="row"><b style="flex:1"></b><span class="hint ltr"></span></div><div>${statusLine(b)}</div><div class="hint why"></div><div class="feats"></div><div class="row"><span class="health hint"></span></div><div class="row"><button class="g edit">עריכה ומפתחות</button><button class="g test">הרצת בדיקות</button></div>`;
+    el.innerHTML = `<div class="row"><b style="flex:1"></b><span class="hint ltr"></span></div><div class="row verline"></div><div class="feats"></div><div class="row"><span class="health hint"></span></div><div class="row"><button class="g edit">עריכה ומפתחות</button></div>`;
     el.querySelector("b").textContent = `${b.tenant?.businessNameHe || b.id}`;
-    el.querySelector(".ltr").textContent = `${b.id} · ${b.version || "לא פורסם"}`;
-    if (b.status && !b.status.ok) el.querySelector(".why").textContent = b.status.why;
+    el.querySelector(".ltr").textContent = b.id;
+    // Which version is on its site, and whether a newer one waits.
+    const newest = STATE.tags[0];
+    const vl = el.querySelector(".verline");
+    vl.innerHTML = `<span>באתר: <b>${b.version ? bdi(b.version) : "עוד לא פורסם"}</b></span>`;
+    const busy = newest && busyFor(b, newest.name);
+    if (busy) vl.insertAdjacentHTML("beforeend", `<span class="chip new">⏳ ${busy.kind === "publish" ? "מתפרסם" : "בבדיקה"}</span>`);
+    else if (newest && b.version === newest.name) vl.insertAdjacentHTML("beforeend", '<span class="chip ok">✓ הכי מעודכן</span>');
+    else if (newest) {
+      const go = document.createElement("button"); go.className = "g"; go.dataset.go = "versions";
+      go.innerHTML = `יש גרסה חדשה: ${bdi(newest.name)} ←`; go.onclick = () => showTab("updates"); vl.appendChild(go);
+    }
+    const pub = STATE.published?.[b.id];
+    if (pub && !pub.ok) vl.insertAdjacentHTML("beforeend", `<div class="bad" style="flex-basis:100%;font-size:13px">הפרסום האחרון (${bdi(pub.version)}) נכשל: ${esc(pub.why)}</div>`);
     el.querySelector(".feats").innerHTML = (b.features || []).map((f) => `<span class="pill">${(STATE.catalog.find((c) => c.id === f) || {}).name || f}</span>`).join("");
     el.querySelector(".edit").onclick = () => openEdit(b.id);
-    el.querySelector(".test").onclick = () => runTests([b.id]);
     const siteUrl = b.siteUrl || STATE.accounts?.businesses?.[b.id]?.site;
     if (siteUrl) api("GET", "/api/health?url=" + encodeURIComponent(siteUrl)).then((h) => { el.querySelector(".health").innerHTML = h.ok ? "<span class='ok'>● האתר באוויר</span>" : `<span class='bad'>● האתר לא עונה (${h.status})</span>`; }).catch(() => {});
     box.appendChild(el);
@@ -150,52 +159,211 @@ $("eSave").onclick = async () => {
     body.tenant = { ...body.tenant, businessNameHe: $("eName").value.trim() }; body.siteUrl = $("eUrl").value.trim() || undefined;
     body.prices = Object.fromEntries([...document.querySelectorAll("[data-price]")].filter((i) => i.value !== "").map((i) => [i.dataset.price, Number(i.value)]));
     await api("PUT", "/api/business", { business: body, message: `fleet: edit ${EDIT.id} (control app)` });
-    note("נשמר. כדי שיגיע לאתר: עדכונים ← הרצת בדיקות ← פרסום."); await load();
+    note("נשמר. כדי שיגיע לאתר: גרסאות ← בדיקה ← פרסום (שינוי בהגדרות צריך בדיקה חדשה)."); await load();
   } catch (e) { note(e.message, true); }
 };
 $("eSaveKeys").onclick = async () => {
   try { const r = await api("POST", "/api/keys", { id: EDIT.id, keys: collectKeys($("eKeyFields")), replaceAll: $("eReplaceAll").checked }); note("המפתחות נשמרו: " + r.keys.join(", ")); await load(); openEdit(EDIT.id); } catch (e) { note(e.message, true); }
 };
 
-// ── עדכונים ────────────────────────────────────────────────────────────────────────────────────
+// ── גרסאות ─────────────────────────────────────────────────────────────────────────────────────
+// Every version is tested on every business (owner 2026-12-21). Each version card shows each
+// business: on its site now / passed ✓ (→ "פרסום") / failed ✗ (why) / testing ⏳ (live step).
+let ACTIVITY = [];
+const nameOf = (b) => b.tenant?.businessNameHe || b.id;
+const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const bdi = (t) => `<bdi dir="ltr">${esc(t)}</bdi>`;
+const STEP_HE = [
+  [/^Set up job/, "מתכונן"], [/checkout/i, "מוריד את הקוד"], [/setup-node/i, "מכין את הסביבה"], [/npm ci/, "מתקין"],
+  [/playwright/i, "מכין דפדפן לבדיקה"], [/^Temporary test database/, "מכין מסד נתונים לבדיקה"],
+  [/^Migrate/, "מעדכן את מסד הנתונים ומכניס נתוני דוגמה"], [/^Build as the business/, "בונה את האתר של העסק"],
+  [/^Feature matrix/, "בודק כל דף, קישור ותכונה"], [/^Her real data/, "בודק על עותק של הנתונים האמיתיים"],
+  [/^Delete the test branch/, "מנקה"], [/^Status file|upload-artifact/i, "שומר תוצאות"],
+  [/^Keep the fleet tools/, "מתכונן"], [/^Passed its tests/, "מוודא שהבדיקה עברה"], [/^Features newly granted/, "בודק תכונות חדשות"],
+  [/^Her Vercel/, "מכין את Vercel של העסק"], [/^Deploy the release/, "מעלה את הגרסה לאתר"], [/^Record the version/, "רושם את הגרסה"],
+  [/^Save the result/, "שומר את התוצאה"], [/^Complete job|^Post /, "מסיים"],
+];
+const stepHe = (name) => (STEP_HE.find(([re]) => re.test(name)) || [null, name || "מתחיל"])[1];
+const running = () => ACTIVITY.filter((a) => a.status !== "completed");
+const busyFor = (b, version) => {
+  for (const a of running()) {
+    if (a.version !== version || !(a.businesses.includes(b.id) || a.businesses.includes("all"))) continue;
+    const job = a.jobs.find((j) => j.business === b.id);
+    return { kind: a.kind, job };
+  }
+  return null;
+};
+// The result of this version for this business, valid only on the settings file it has now.
+function resultFor(b, tag) {
+  const r = STATE.results?.[tag.sha]?.[b.id];
+  if (!r) return null;
+  const h = b.fileHash || {};
+  const same = (r.businessFileNorm && r.businessFileNorm === h.norm) || (r.businessFile && r.businessFile === h.raw) || (!r.businessFileNorm && !r.businessFile);
+  return { ...r, stale: !same };
+}
+function rowState(b, tag) {
+  const busy = busyFor(b, tag.name);
+  const r = resultFor(b, tag);
+  const pub = STATE.published?.[b.id];
+  const failedPublish = pub && pub.version === tag.name && !pub.ok ? pub.why : "";
+  if (busy) return { key: "busy", busy, r, failedPublish };
+  if (b.version === tag.name) return { key: "live", r };
+  if (r && r.ok && !r.stale) return { key: "passed", r, failedPublish };
+  if (r && r.ok && r.stale) return { key: "stale", r };
+  if (r && !r.ok) return { key: "failed", r };
+  return { key: "untested" };
+}
+function renderNotes(box, text) {
+  box.innerHTML = "";
+  let list = null;
+  for (const line of String(text || "").split("\n")) {
+    const t = line.trim();
+    if (!t) { list = null; continue; }
+    if (/^[-*•] /.test(t)) { if (!list) { list = document.createElement("ul"); box.appendChild(list); } const li = document.createElement("li"); li.textContent = t.slice(2); list.appendChild(li); continue; }
+    list = null;
+    const el = document.createElement(/^#{1,4} /.test(t) ? "h4" : "p");
+    el.textContent = t.replace(/^#{1,4} /, "");
+    box.appendChild(el);
+  }
+  if (!box.childNodes.length) box.innerHTML = "<p class='hint'>אין תיאור לגרסה הזו.</p>";
+}
 async function renderUpdates() {
   if (!STATE) return;
   $("uMain").textContent = `הקוד הנוכחי: ${STATE.main.message} (${new Date(STATE.main.date).toLocaleDateString("he-IL")})`;
-  $("uVersion").innerHTML = STATE.tags.map((t) => `<option value="${t.name}">${t.name}</option>`).join("") || "<option value=''>אין עדיין גרסה</option>";
-  await fillUpdateRows();
-  const runs = await api("GET", "/api/runs").catch(() => []);
-  $("uRuns").innerHTML = runs.map((r) => `${r.name} · ${r.status === "completed" ? (r.conclusion === "success" ? "<span class='ok'>✓</span>" : "<span class='bad'>✗</span>") : "⏳"} · ${new Date(r.created).toLocaleString("he-IL")} · <a href="${r.url}" target="_blank" rel="noopener">פרטים</a>`).join("<br>") || "—";
+  // A stage Claude closed, waiting for her "להפוך לגרסה".
+  const later = sessionStorage.getItem("fc.later") === STATE.next;
+  $("vNext").hidden = !STATE.next || later;
+  if (STATE.next) renderNotes($("vNextNotes"), STATE.next);
+  renderLive();
+  const list = $("vList"); list.innerHTML = "";
+  if (!STATE.tags.length) list.innerHTML = "<p class='hint'>אין עדיין גרסאות.</p>";
+  STATE.tags.forEach((tag, i) => list.appendChild(versionCard(tag, i === 0)));
 }
-async function fillUpdateRows() {
-  const version = $("uVersion").value; const tag = STATE.tags.find((t) => t.name === version);
-  const rows = $("uRows"); rows.innerHTML = "";
-  for (const b of STATE.businesses) {
-    const tr = document.createElement("tr");
-    tr.innerHTML = `<td><input type="checkbox" data-pick="${b.id}"></td><td></td><td class="ltr">${b.version || "—"}</td><td class="imp hint">…</td><td>${statusLine(b)}</td>`;
-    tr.children[1].textContent = b.tenant?.businessNameHe || b.id;
-    rows.appendChild(tr);
-    if (!tag) { tr.querySelector(".imp").textContent = "—"; continue; }
-    if (!b.version) { tr.querySelector(".imp").textContent = "חדש — כל הגרסה"; continue; }
-    api("POST", "/api/impact", { from: b.version, to: tag.name, granted: b.features, catalog: STATE.catalog })
-      .then((r) => { tr.querySelector(".imp").innerHTML = r.affected ? `<span class="warn">נוגע: ${r.why.join(", ")}</span>` : "לא נוגע"; if (r.affected) tr.querySelector("input").checked = true; })
-      .catch((e) => (tr.querySelector(".imp").textContent = e.message));
+function versionCard(tag, newest) {
+  const wrap = document.createElement(newest ? "div" : "details");
+  wrap.className = "ver" + (newest ? " newest" : "");
+  wrap.dataset.version = tag.name;
+  const states = STATE.businesses.map((b) => ({ b, s: rowState(b, tag) }));
+  const onIt = states.filter((x) => x.s.key === "live").map((x) => nameOf(x.b));
+  const head = document.createElement(newest ? "div" : "summary");
+  head.className = "ver-head";
+  head.innerHTML = `<span class="name">${bdi(tag.name)}</span>${newest ? '<span class="chip new">החדשה ביותר</span>' : ""}<span class="hint">${tag.date ? new Date(tag.date).toLocaleDateString("he-IL") : ""}</span><span class="hint" style="flex:1">${onIt.length ? "באתר אצל: " + esc(onIt.join(", ")) : ""}</span>`;
+  wrap.appendChild(head);
+  const body = document.createElement("div"); body.className = "ver-body"; wrap.appendChild(body);
+  const notes = document.createElement("div"); notes.className = "notes"; renderNotes(notes, tag.notes); body.appendChild(notes);
+  // The verdict for this version over all businesses.
+  const failed = states.filter((x) => x.s.key === "failed");
+  const waiting = states.filter((x) => ["busy", "untested", "stale"].includes(x.s.key));
+  const ready = states.filter((x) => x.s.key === "passed");
+  const verdict = document.createElement("div");
+  if (failed.length) { verdict.className = "verdict bad"; verdict.textContent = failed.length === 1
+    ? `✗ העסק ${nameOf(failed[0].b)} לא עומד בגרסה הזו — לא מפרסמים לו עד שמתקנים (מבקשים מ־Claude: "תתקן את העסקים שנכשלו").`
+    : `✗ העסקים ${failed.map((x) => nameOf(x.b)).join(", ")} לא עומדים בגרסה הזו — לא מפרסמים להם עד שמתקנים (מבקשים מ־Claude: "תתקן את העסקים שנכשלו").`; }
+  else if (waiting.length) { verdict.className = "verdict wait"; verdict.textContent = states.some((x) => x.s.key === "busy") ? "⏳ הבדיקות רצות על העסקים…" : `עוד לא נבדקה על: ${waiting.map((x) => nameOf(x.b)).join(", ")}`; }
+  else { verdict.className = "verdict ok"; verdict.textContent = ready.length ? `✓ הגרסה עברה על כל ${states.length} העסקים — אפשר לפרסם` : "✓ כל העסקים כבר על הגרסה הזו"; }
+  body.appendChild(verdict);
+  for (const { b, s } of states) body.appendChild(versionRow(b, tag, s));
+  const actions = document.createElement("div"); actions.className = "row";
+  const all = document.createElement("button"); all.className = "b"; all.textContent = `פרסום לכולם (${ready.length})`; all.dataset.publishAll = tag.name;
+  all.disabled = !ready.length || failed.length > 0 || waiting.length > 0;
+  all.title = all.disabled ? "נפתח כשכל העסקים עברו את הבדיקה של הגרסה הזו" : "";
+  all.onclick = () => publish(tag, ready.map((x) => x.b));
+  const again = document.createElement("button"); again.className = "g"; again.textContent = "בדיקה שוב לכל העסקים"; again.dataset.testAll = tag.name;
+  again.onclick = () => runTests(["all"], tag.name);
+  actions.append(all, again);
+  body.appendChild(actions);
+  return wrap;
+}
+function versionRow(b, tag, s) {
+  const row = document.createElement("div"); row.className = "vrow"; row.dataset.row = b.id;
+  const site = b.version ? `באתר: ${bdi(b.version)}` : "באתר: עוד לא פורסם";
+  let state = ""; const act = [];
+  if (s.key === "busy") {
+    const j = s.busy.job;
+    const what = s.busy.kind === "publish" ? "מתפרסם" : "בבדיקה";
+    state = `<span class="warn">⏳ ${what}${j ? `: ${esc(stepHe(j.step))} (שלב ${j.stepNo} מתוך ${j.steps})` : "…"}</span>`;
+    if (j && j.steps) state += `<div class="bar2"><i style="width:${Math.round((100 * j.stepNo) / j.steps)}%"></i></div>`;
+  } else if (s.key === "live") state = '<span class="ok">✓ הגרסה הזו באתר עכשיו</span>';
+  else if (s.key === "passed") { state = `<span class="ok">✓ עברה את הבדיקה</span> <span class="hint">${s.r.testedAt ? new Date(s.r.testedAt).toLocaleString("he-IL") : ""}</span>`; act.push(["b", "פרסום", () => publish(tag, [b]), "publish"]); }
+  else if (s.key === "stale") { state = '<span class="warn">ההגדרות של העסק השתנו אחרי הבדיקה — צריך בדיקה חדשה</span>'; act.push(["g", "בדיקה", () => runTests([b.id], tag.name), "test"]); }
+  else if (s.key === "failed") { state = '<span class="bad">✗ נכשלה בבדיקה</span>'; act.push(["g", "בדיקה שוב", () => runTests([b.id], tag.name), "test"]); }
+  else { state = '<span class="hint">עוד לא נבדקה</span>'; act.push(["g", "בדיקה", () => runTests([b.id], tag.name), "test"]); }
+  row.innerHTML = `<div class="who">${esc(nameOf(b))} <span class="hint">${site}</span></div><div class="state">${state}</div><div class="act"></div>`;
+  for (const [cls, label, fn, kind] of act) { const x = document.createElement("button"); x.className = cls; x.textContent = label; x.dataset.act = kind; x.onclick = fn; row.querySelector(".act").appendChild(x); }
+  const why = s.key === "failed" ? s.r.why : s.failedPublish ? "הפרסום הקודם נכשל: " + s.failedPublish : "";
+  if (why) { const w = document.createElement("div"); w.className = "why"; w.textContent = why; row.appendChild(w); }
+  // Screenshots of this business's latest test, when it was this version.
+  if (b.status?.sha === tag.sha && s.key !== "busy") {
+    const btn = document.createElement("button"); btn.className = "g"; btn.textContent = "צילומי מסך"; btn.dataset.act = "shots";
+    btn.onclick = () => { btn.remove(); const box = document.createElement("div"); box.className = "shots"; row.appendChild(box); loadShots(b.id, box); };
+    row.querySelector(".act").appendChild(btn);
+  }
+  return row;
+}
+function loadShots(id, box) {
+  for (const name of ["home-phone.png", "home-desktop.png", "booking-phone.png", "admin-calendar.png", "admin-features.png", "account-phone.png"]) {
+    api("GET", `/api/screenshot?id=${id}&name=${name}`).then((r) => { if (r.data) { const img = document.createElement("img"); img.src = r.data; img.alt = name; img.loading = "lazy"; box.appendChild(img); } }).catch(() => {});
   }
 }
-$("uVersion").onchange = fillUpdateRows;
-$("uRelease").onclick = async () => { try { const r = await api("POST", "/api/release"); note(r.existing ? `הקוד הנוכחי כבר בגרסה ${r.tag}` : `נוצרה גרסה ${r.tag}`); await load(); renderUpdates(); } catch (e) { note(e.message, true); } };
-const picked = () => [...document.querySelectorAll("[data-pick]:checked")].map((i) => i.dataset.pick);
-async function runTests(ids) {
-  try { await api("POST", "/api/run", { workflow: "test", businesses: ids.join(","), ref: $("uVersion").value || "main" }); note(`הבדיקות התחילו (${ids.join(", ")}). זה לוקח כ־10 דקות; התוצאות יופיעו כאן ובמייל מ־GitHub אם משהו נכשל.`); } catch (e) { note(e.message, true); }
+function renderLive() {
+  const now = running();
+  const badge = $("tabBadge");
+  badge.hidden = !now.length; badge.textContent = now.length ? "⏳" : "";
+  $("vLive").hidden = !now.length;
+  $("vLiveRows").innerHTML = "";
+  for (const a of now) {
+    const who = a.businesses.includes("all") ? "כל העסקים" : a.businesses.map((id) => nameOf(STATE.businesses.find((b) => b.id === id) || { id })).join(", ");
+    const el = document.createElement("div"); el.className = "step";
+    const jobs = a.jobs.filter((j) => j.business);
+    el.innerHTML = `<b>${a.kind === "publish" ? "פרסום" : "בדיקה"} של ${bdi(a.version)}</b> · ${esc(who)} <span class="hint">${a.status === "queued" ? "ממתין לתור" : "רץ"} מ־${new Date(a.created).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" })}</span>`
+      + jobs.map((j) => `<div class="hint">${esc(nameOf(STATE.businesses.find((b) => b.id === j.business) || { id: j.business }))}: ${j.status === "completed" ? (j.conclusion === "success" ? "✓ סיים" : "✗ נעצר") : esc(stepHe(j.step)) + ` (שלב ${j.stepNo} מתוך ${j.steps})`}</div>`).join("");
+    $("vLiveRows").appendChild(el);
+  }
 }
-$("uTest").onclick = () => { const ids = picked(); if (!ids.length) return note("לא נבחרו עסקים", true); runTests(ids); };
-$("uPublish").onclick = async () => {
-  const ids = picked(); const version = $("uVersion").value;
-  if (!ids.length || !version) return note("בוחרים עסקים וגרסה", true);
-  const failing = ids.filter((id) => { const s = STATE.businesses.find((b) => b.id === id).status; return !s || !s.ok || s.sha !== (STATE.tags.find((t) => t.name === version) || {}).sha; });
-  if (failing.length) return note(`לא עברו בדיקה על הגרסה הזו: ${failing.join(", ")} — מריצים בדיקות קודם.`, true);
-  if (!confirm(`לפרסם את ${version} ל: ${ids.join(", ")}?`)) return;
-  try { await api("POST", "/api/run", { workflow: "publish", businesses: ids.join(","), version }); note("הפרסום התחיל. אפשר לעקוב ב״הרצות אחרונות״."); } catch (e) { note(e.message, true); }
-};
+// Live: every 20 s while something runs (60 s otherwise); when a run ends, everything reloads.
+let pollTimer = null;
+async function pollActivity() {
+  clearTimeout(pollTimer);
+  if (!STATE) return;
+  if (!document.hidden) {
+    try {
+      const before = running().map((a) => a.id).join(",");
+      ACTIVITY = await api("GET", "/api/activity");
+      const after = running().map((a) => a.id).join(",");
+      if (before && before !== after) await load();
+      else { renderLive(); renderBusinesses(); if (!document.querySelector('[data-panel="updates"]').hidden) await renderUpdates(); }
+    } catch {}
+  }
+  pollTimer = setTimeout(pollActivity, running().length ? 20000 : 60000);
+}
+async function publish(tag, list) {
+  if (!list.length) return;
+  if (!confirm(`לפרסם את ${tag.name} ל: ${list.map(nameOf).join(", ")}?\nהאתר יתעדכן תוך כמה דקות. אם משהו נכשל — האתר נשאר על הגרסה הקודמת.`)) return;
+  try {
+    await api("POST", "/api/run", { workflow: "publish", businesses: list.map((b) => b.id).join(","), version: tag.name });
+    note(`הפרסום של ${tag.name} התחיל. ההתקדמות מופיעה כאן למעלה ("עכשיו רץ").`);
+    setTimeout(pollActivity, 4000);
+  } catch (e) { note(e.message, true); }
+}
+async function runTests(ids, version) {
+  const ref = version || STATE.tags[0]?.name || "main";
+  try {
+    await api("POST", "/api/run", { workflow: "test", businesses: ids.join(","), ref });
+    note(`הבדיקה של ${ref} התחילה (${ids.includes("all") ? "כל העסקים" : ids.map((id) => nameOf(STATE.businesses.find((b) => b.id === id) || { id })).join(", ")}). זה לוקח כ־10–15 דקות; ההתקדמות מופיעה בלשונית ״גרסאות״.`);
+    setTimeout(pollActivity, 4000);
+  } catch (e) { note(e.message, true); }
+}
+async function makeVersion() {
+  if (!confirm("ליצור גרסה מהקוד הנוכחי? הבדיקות על כל העסקים יתחילו לבד.")) return;
+  try {
+    const r = await api("POST", "/api/release", {});
+    note(r.existing ? `הקוד הנוכחי כבר בגרסה ${r.tag}.` : `נוצרה גרסה ${r.tag}. הבדיקות על כל העסקים התחילו (כ־10–15 דקות).`);
+    await load(); setTimeout(pollActivity, 4000);
+  } catch (e) { note(e.message, true); }
+}
+$("vMake").onclick = makeVersion;
+$("uRelease").onclick = makeVersion;
+$("vLater").onclick = () => { sessionStorage.setItem("fc.later", STATE.next || ""); $("vNext").hidden = true; };
 
 // ── עסק חדש (with drafts) ──────────────────────────────────────────────────────────────────────
 const NEW = { sel: new Set(["gallery", "reminders", "dark-mode", "tips"]) };
@@ -276,7 +444,7 @@ $("nCreate").onclick = async () => {
       neon: { database: decodeURIComponent(db.pathname.slice(1)), projectId: keys.NEON_PROJECT_ID || "" },
       createdAt: new Date().toISOString().slice(0, 10),
     } }).catch(() => {});
-    note(`העסק ${he || id} נוצר. סיסמת האדמין: ${keys.ADMIN_PASSWORD} — לשמור! עכשיו: עדכונים ← הרצת בדיקות ← פרסום. האתר יעלה ב־${site}`);
+    note(`העסק ${he || id} נוצר. סיסמת האדמין: ${keys.ADMIN_PASSWORD} — לשמור! עכשיו: גרסאות ← "בדיקה" ליד העסק בגרסה החדשה ← "פרסום". האתר יעלה ב־${site}`);
     localStorage.removeItem("fleet-new-draft"); await load();
   } catch (e) { note(e.message, true); }
 };

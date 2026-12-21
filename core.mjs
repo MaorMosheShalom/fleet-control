@@ -17,6 +17,26 @@ export const unb64 = (s) => dec.decode(Uint8Array.from(atob(String(s).replace(/\
 export const safeName = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 40);
 const fail = (message, status) => Object.assign(new Error(message), { status });
 
+// Versions: vYYYY.MM.DD-n, newest first (by date, then n: -10 after -9).
+export const VERSION_RE = /^v(\d{4})\.(\d{2})\.(\d{2})-(\d+)$/;
+export const versionKey = (name) => { const m = VERSION_RE.exec(name); return m ? Number(m[1] + m[2] + m[3]) * 1000 + Number(m[4]) : -1; };
+export const sortVersions = (list) => [...list].sort((a, b) => versionKey(b.name) - versionKey(a.name));
+// The settings file's fingerprint, without the version line (= scripts/fleet/business-hash.mjs).
+async function sha256Hex(text) {
+  const d = await crypto.subtle.digest("SHA-256", enc.encode(text));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+export async function businessFileHash(text) {
+  const o = JSON.parse(text);
+  delete o.version;
+  return { raw: await sha256Hex(text), norm: await sha256Hex(JSON.stringify(o)) };
+}
+// Run titles (run-name in the workflows): "בדיקה: all · v2026.12.22-1", "פרסום: dana · v…".
+export const parseRunTitle = (title) => {
+  const m = /^(בדיקה|פרסום): (.+) · (.+)$/.exec(String(title ?? ""));
+  return m ? { kind: m[1] === "פרסום" ? "publish" : "test", businesses: m[2].split(",").map((x) => x.trim()).filter(Boolean), version: m[3].trim() } : null;
+};
+
 // ── Impact (who a change touches) — the same rules as scripts/fleet/impact.mjs, via the compare API ──
 export function globToRegex(pattern) {
   if (pattern.endsWith("/")) pattern += "**";
@@ -151,25 +171,40 @@ export function createCore(env) {
     },
     "GET /api/overview": async () => {
       const list = (await gh("GET", "/contents/businesses?ref=main")).filter((f) => f.name.endsWith(".json") && !f.name.startsWith("_"));
-      const [catalogFile, tagList, main, vendor, accounts, secrets] = await Promise.all([
+      const [catalogFile, tagList, main, vendor, accounts, secrets, releases, next, resultsFile, publishedFile] = await Promise.all([
         getFile("app-features.json"),
-        gh("GET", "/tags?per_page=30"),
+        gh("GET", "/tags?per_page=100"),
         gh("GET", "/commits/main"),
         getFile("businesses/_vendor.json"),
         getFile(ACCOUNTS),
         secretNames(),
+        gh("GET", "/releases?per_page=60").catch(() => []),
+        getFile("releases/next.md"),
+        getFile("results.json", "fleet-status"),
+        getFile("published.json", "fleet-status"),
       ]);
       const businesses = await Promise.all(list.map(async (f) => {
         const [file, st] = await Promise.all([getFile(f.path), getFile(`status/${f.name.replace(/\.json$/, "")}/status.json`, "fleet-status")]);
         const b = JSON.parse(file.text);
         const local = await env.keys.read(b.id);
-        return { ...b, status: st ? JSON.parse(st.text) : null, hasKeys: Object.keys(local).length > 0, hasSecret: secrets.includes(`BIZ_${b.id.toUpperCase()}`) };
+        return { ...b, status: st ? JSON.parse(st.text) : null, fileHash: await businessFileHash(file.text), hasKeys: Object.keys(local).length > 0, hasSecret: secrets.includes(`BIZ_${b.id.toUpperCase()}`) };
       }));
-      const tags = tagList.map((t) => ({ name: t.name, sha: t.commit.sha })).filter((t) => /^v\d{4}\.\d{2}\.\d{2}-\d+$/.test(t.name));
+      // Every version × every business. Results saved before results.json (only status.json) count too.
+      const results = resultsFile ? JSON.parse(resultsFile.text) : {};
+      for (const b of businesses) {
+        const st = b.status;
+        if (st?.sha && !results[st.sha]?.[b.id]) (results[st.sha] ??= {})[b.id] = { ok: st.ok, why: st.why ?? "", ref: st.ref ?? "", testedAt: st.testedAt, businessFile: st.businessFile ?? null, businessFileNorm: st.businessFileNorm ?? null };
+      }
+      const notes = Object.fromEntries((Array.isArray(releases) ? releases : []).map((r) => [r.tag_name, { body: r.body ?? "", date: r.published_at ?? r.created_at ?? null }]));
+      const tags = sortVersions(tagList.map((t) => ({ name: t.name, sha: t.commit.sha })).filter((t) => VERSION_RE.test(t.name)))
+        .map((t) => ({ ...t, notes: notes[t.name]?.body ?? "", date: notes[t.name]?.date ?? null }));
       return {
         businesses,
         catalog: JSON.parse(catalogFile.text).features,
         tags,
+        results,
+        published: publishedFile ? JSON.parse(publishedFile.text) : {},
+        next: next ? next.text : null,
         main: { sha: main.sha, message: main.commit.message.split("\n")[0], date: main.commit.author.date },
         vendor: vendor ? JSON.parse(vendor.text) : {},
         accounts: accounts ? JSON.parse(accounts.text) : {},
@@ -229,28 +264,56 @@ export function createCore(env) {
     },
     "GET /api/keys": async (_body, q) => ({ keys: Object.keys(await env.keys.read(safeName(q.get("id")))) }),
     "POST /api/impact": async (body) => impact(body.from, body.to, body.granted ?? [], body.catalog ?? []),
-    "POST /api/release": async () => {
+    // A new version from the current code: the tag, its "מה חדש" (releases/next.md that Claude left
+    // when the stage closed, or what she typed, or the change titles since the last version), and
+    // the tests of EVERY business on it start by themselves (owner 2026-12-21).
+    "POST /api/release": async (body) => {
       const main = await gh("GET", "/commits/main");
-      const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date()).replace(/-/g, ".");
       const all = await gh("GET", "/tags?per_page=100");
-      const existing = all.find((t) => t.commit.sha === main.sha && /^v\d{4}\./.test(t.name));
-      if (existing) return { tag: existing.name, existing: true };
-      const taken = all.map((t) => t.name).filter((t) => t.startsWith(`v${day}-`)).map((t) => Number(t.split("-").pop()));
-      const tag = `v${day}-${taken.length ? Math.max(...taken) + 1 : 1}`;
-      await gh("POST", "/git/refs", { ref: `refs/tags/${tag}`, sha: main.sha });
-      return { tag };
+      const versions = sortVersions(all.map((t) => ({ name: t.name, sha: t.commit.sha })).filter((t) => VERSION_RE.test(t.name)));
+      const next = await getFile("releases/next.md");
+      let tag = versions.find((t) => t.sha === main.sha)?.name;
+      const existing = Boolean(tag);
+      let notes = String(body?.notes ?? "").trim() || next?.text.trim() || "";
+      if (!tag) {
+        const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date()).replace(/-/g, ".");
+        const taken = versions.map((t) => t.name).filter((t) => t.startsWith(`v${day}-`)).map((t) => Number(t.split("-").pop()));
+        tag = `v${day}-${taken.length ? Math.max(...taken) + 1 : 1}`;
+        if (!notes && versions[0]) {
+          const cmp = await gh("GET", `/compare/${versions[0].name}...${main.sha}`).catch(() => null);
+          notes = (cmp?.commits ?? []).map((c) => c.commit.message.split("\n")[0]).filter((m) => !/^fleet: \w+ → v|^fleet status/.test(m)).map((m) => `- ${m}`).join("\n");
+        }
+        await gh("POST", "/git/refs", { ref: `refs/tags/${tag}`, sha: main.sha });
+      }
+      const release = await gh("GET", `/releases/tags/${tag}`).catch((e) => (e.status === 404 ? null : Promise.reject(e)));
+      if (!release) await gh("POST", "/releases", { tag_name: tag, name: tag, body: notes || "—" });
+      if (next) await gh("DELETE", "/contents/releases/next.md", { message: `fleet: ${tag} made — its notes are now the version's "מה חדש"`, sha: next.sha, branch: "main" });
+      if (!existing) await gh("POST", "/actions/workflows/fleet-test.yml/dispatches", { ref: "main", inputs: { businesses: "all", ref: tag } });
+      return { tag, existing };
     },
     "POST /api/run": async (body) => {
       const workflow = body.workflow === "publish" ? "fleet-publish.yml" : "fleet-test.yml";
-      const inputs = body.workflow === "publish" ? { businesses: body.businesses, version: body.version } : { businesses: body.businesses || "affected", ref: body.ref || "main" };
+      const inputs = body.workflow === "publish" ? { businesses: body.businesses, version: body.version } : { businesses: body.businesses || "all", ref: body.ref || "main" };
       await gh("POST", `/actions/workflows/${workflow}/dispatches`, { ref: "main", inputs });
       return { ok: true };
     },
-    "GET /api/runs": async () => {
-      const runs = await gh("GET", "/actions/runs?per_page=10");
-      return runs.workflow_runs
-        .filter((r) => /^Fleet/.test(r.name))
-        .map((r) => ({ id: r.id, name: r.name, status: r.status, conclusion: r.conclusion, created: r.created_at, url: r.html_url }));
+    // What's running now, in the page (no GitHub links): per run, who and which version (from its
+    // title), and for a run in progress each business's current step.
+    "GET /api/activity": async () => {
+      const runs = ((await gh("GET", "/actions/runs?per_page=15")).workflow_runs ?? []).filter((r) => /^Fleet — (test|publish)/.test(r.name));
+      return Promise.all(runs.slice(0, 8).map(async (r) => {
+        const t = parseRunTitle(r.display_title) ?? { kind: /publish/.test(r.name) ? "publish" : "test", businesses: [], version: "" };
+        const item = { id: r.id, ...t, status: r.status, conclusion: r.conclusion, created: r.created_at, updated: r.updated_at, jobs: [] };
+        if (r.status !== "completed") {
+          const jobs = (await gh("GET", `/actions/runs/${r.id}/jobs?per_page=50`).catch(() => ({ jobs: [] }))).jobs ?? [];
+          item.jobs = jobs.map((j) => {
+            const steps = j.steps ?? [];
+            const cur = steps.find((x) => x.status === "in_progress") ?? [...steps].reverse().find((x) => x.status === "completed");
+            return { name: j.name, business: /\(([^)]+)\)$/.exec(j.name)?.[1] ?? null, status: j.status, conclusion: j.conclusion, step: cur?.name ?? "", stepNo: cur?.number ?? 0, steps: steps.length };
+          });
+        }
+        return item;
+      }));
     },
     "GET /api/screenshot": async (_b, q) => {
       const f = await gh("GET", `/contents/status/${safeName(q.get("id"))}/${encodeURIComponent(q.get("name"))}?ref=fleet-status`).catch(() => null);

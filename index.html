@@ -94,12 +94,42 @@
   .never li { margin:6px 0; }
   .callout { border-radius:14px; padding:12px 14px; background:#fff7e8; border:1px solid #f0dcb0; }
   .callout.green { background:#eef8f1; border-color:#cfe9d8; }
+  /* Versions */
+  .badge { display:inline-grid; place-items:center; min-width:20px; height:20px; padding:0 6px; border-radius:999px; background:var(--bad); color:#fff; font-size:12px; font-weight:700; }
+  .ver { border:1px solid var(--line); border-radius:16px; background:#fff; overflow:hidden; }
+  .ver.newest { border-color:#d6c3ee; box-shadow:0 1px 0 #efe7f7; }
+  .ver-head { display:flex; gap:8px; align-items:center; flex-wrap:wrap; padding:12px 14px; background:#faf8fc; border-bottom:1px solid var(--line); }
+  .ver-head .name { font-weight:800; font-size:16px; }
+  .ver-body { padding:12px 14px; display:grid; gap:10px; }
+  .notes { font-size:14px; color:var(--ink); }
+  .notes h4 { margin:8px 0 2px; font-size:14px; }
+  .notes ul { margin:2px 0; padding-inline-start:20px; }
+  .notes p { margin:2px 0; }
+  .verdict { border-radius:12px; padding:9px 12px; font-weight:600; font-size:14px; }
+  .verdict.ok { background:#eef8f1; color:var(--ok); }
+  .verdict.bad { background:#fdecea; color:var(--bad); }
+  .verdict.wait { background:#fff7e8; color:var(--warn); }
+  .vrow { display:grid; grid-template-columns:1fr auto; gap:4px 10px; align-items:center; border:1px solid var(--line); border-radius:12px; padding:10px 12px; }
+  .vrow .who { font-weight:700; }
+  .vrow .state { grid-column:1; font-size:14px; }
+  .vrow .act { grid-column:2; grid-row:1 / span 3; display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+  .vrow .why { grid-column:1 / -1; font-size:13px; color:var(--bad); overflow-wrap:anywhere; }
+  .vrow .shots { grid-column:1 / -1; }
+  .chip.ok { background:#eef8f1; color:var(--ok); border-color:#cfe9d8; }
+  .chip.new { background:#fff7e8; color:var(--warn); border-color:#f0dcb0; }
+  .live { display:grid; gap:6px; }
+  .live .step { font-size:14px; }
+  .bar2 { height:6px; border-radius:999px; background:#eee7f3; overflow:hidden; }
+  .bar2 > i { display:block; height:100%; background:var(--brand); border-radius:999px; transition:width .4s; }
   @media (max-width:520px) {
     .bar h1 { font-size:16px; }
     section.card { padding:13px; border-radius:14px; }
     main { padding:10px; gap:10px; }
     .row > button.b, .row > button.g { flex:1 1 auto; }
     .acct > div { grid-template-columns:1fr; gap:2px; }
+    .vrow { grid-template-columns:1fr; }
+    .vrow .act { grid-column:1; grid-row:auto; justify-content:stretch; }
+    .vrow .act > button { flex:1 1 auto; }
   }
 </style>
 </head>
@@ -112,7 +142,7 @@
   </div>
   <nav id="tabs">
     <button data-tab="biz" class="on">עסקים</button>
-    <button data-tab="updates">עדכונים</button>
+    <button data-tab="updates">גרסאות <span id="tabBadge" class="badge" hidden></span></button>
     <button data-tab="new">עסק חדש</button>
     <button data-tab="guide">מדריך</button>
     <button data-tab="prices">מחירון</button>
@@ -161,19 +191,26 @@
     </section>
   </div>
 
-  <!-- עדכונים -->
-  <section class="card" data-panel="updates" hidden>
-    <h2>עדכונים</h2>
-    <p id="uMain" class="hint"></p>
-    <div class="row"><button class="g" id="uRelease">גרסה חדשה מהקוד הנוכחי</button><select id="uVersion" style="width:auto;flex:1 1 160px"></select></div>
-    <div class="table-wrap"><table style="margin-top:10px"><thead><tr><th></th><th>עסק</th><th>גרסה עכשיו</th><th>נוגע לו?</th><th>בדיקה אחרונה</th></tr></thead><tbody id="uRows"></tbody></table></div>
-    <div class="row" style="margin-top:10px">
-      <button class="b" id="uTest">הרצת בדיקות לנבחרים</button>
-      <button class="b" id="uPublish">פרסום לנבחרים</button>
-    </div>
-    <p class="hint">פרסום אפשרי רק לעסק שעבר את הבדיקות על הגרסה הזו ועל קובץ ההגדרות הנוכחי שלו. "חזרה לגרסה קודמת" = לבחור גרסה ישנה ולפרסם.</p>
-    <h3>הרצות אחרונות</h3><div id="uRuns" class="hint"></div>
-  </section>
+  <!-- גרסאות (owner 2026-12-21: every version tested on every business; publish with a tap) -->
+  <div data-panel="updates" hidden style="display:grid;gap:14px">
+    <section class="card" id="vNext" hidden>
+      <h2>✨ שלב מוכן לגרסה</h2>
+      <p class="hint">Claude סיים שלב. זה מה שייכנס לגרסה:</p>
+      <div id="vNextNotes" class="notes"></div>
+      <div class="row" style="margin-top:10px"><button class="b" id="vMake">להפוך לגרסה</button><button class="g" id="vLater">לא עכשיו</button></div>
+      <p class="hint">כשהגרסה נוצרת, הבדיקות על <b>כל</b> העסקים מתחילות לבד (כ־10–15 דקות). אחר כך מפרסמים כאן.</p>
+    </section>
+    <section class="card" id="vLive" hidden>
+      <h2>עכשיו רץ</h2>
+      <div id="vLiveRows" class="live"></div>
+    </section>
+    <section class="card">
+      <h2>הגרסאות</h2>
+      <p class="hint">כל גרסה נבדקת על כל העסקים. מפרסמים רק לעסק שעבר ✓. "פרסום לכולם" נפתח רק כשכל העסקים עברו.</p>
+      <div id="vList" style="display:grid;gap:12px"></div>
+      <details style="margin-top:12px"><summary>גרסה חדשה מהקוד הנוכחי, בלי שלב מוכן</summary><div><p id="uMain" class="hint"></p><button class="g" id="uRelease">יצירת גרסה</button></div></details>
+    </section>
+  </div>
 
   <!-- עסק חדש -->
   <section class="card" data-panel="new" hidden>

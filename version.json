@@ -1,0 +1,21 @@
+{
+  "version": "26adecbfc79d",
+  "commit": "fdff1ed",
+  "builtAt": "2026-12-23T23:25:57.785Z",
+  "files": {
+    "index.html": "72410c42a75d02c6f9b65c9b2600351e44bc482ced68abebd3984cc95060b40e",
+    "page.js": "4a7fbcf61672076fb58d8ee72dee4ff71327502608289a42ad2525b580c3c641",
+    "core.mjs": "29326b11c1b13085f23f7d74107ab8136fefebebb4537bb0f776e795cb4d02f7",
+    "vault-core.mjs": "fbaa664341f8710fa0a53ae4d74a2f21e45bb1ad2daf5a6622f1bbf5f71a9e89",
+    "guide.js": "ec35db16a993316d4f2bd5d954bd838b830fdb60786cc654a6297955d53aa06b",
+    "server.mjs": "5b3aa58c22fbd78ecb4a7e672a2cfcaab477b98dd3196d8a671af7d86fa16b1b",
+    "update.mjs": "0c189d8d7f2d935687e2d7ec79e6ea7a179568104518fa4ef824de384e309b2f",
+    "kit-files.mjs": "0a48d96c4d68f727aa6bcb797465fb97662eb9a3e82ebd9a5142e9dce99aa1ad",
+    "manifest.json": "fb036b3b27e5f1ea5cd2ab31f11af6631b81f1037aca5317a88e62f200436034",
+    "icon.svg": "c9b54b526f57601556d2a875cf96628acff51df6e603f0d66e3d2d6eec8869da",
+    "icon-180.png": "871a7cc1685edba187de1b478dc47ce9dbc47d7ddf6e014f3483ed0dc2fe3412",
+    "icon-192.png": "67f7db74cb668c8e5b696d45363fea1aef457506c574ee3138e2a851535010db",
+    "icon-512.png": "868e9bc24f5f2e8e09f458335fdff1dd435c5bd2f9028c5a79cda56e55f9d161",
+    "config-data.json": "0ef18df6a08e007c81969e7ba2c727785b7694037bae1daf0d315b45afc9bfd4"
+  }
+}

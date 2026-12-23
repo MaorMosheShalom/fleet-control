@@ -57,7 +57,11 @@
   /* Lock screen (phone version) */
   body.locked nav, body.locked #conn, body.locked #lockBtn, body.locked main > :not(#lock) { display:none !important; }
   #lock { max-width:420px; margin:8vh auto 0; text-align:center; display:grid; gap:12px; justify-items:center; }
-  #lock .pin { font-size:28px; letter-spacing:10px; text-align:center; max-width:240px; direction:ltr; }
+  #lock .pw { font-size:18px; text-align:center; max-width:320px; direction:ltr; }
+  #lock .lockf { width:100%; max-width:360px; text-align:start; display:grid; gap:8px; }
+  #lock details { text-align:start; width:100%; max-width:360px; }
+  #lockMsg.bad { color:var(--bad); text-align:start; }
+  .callout.bad { background:#fdecea; border-color:#f3c2bc; color:#7a2318; }
   #lock svg { width:56px; height:56px; color:var(--brand); }
   /* Guide */
   .guide { display:grid; gap:14px; }
@@ -150,19 +154,26 @@
   </nav>
 </header>
 <main>
-  <!-- Lock screen (phone / browser version only) -->
+  <!-- Lock screen: the first connection (once, anywhere), then only the password on every phone / PC -->
   <section class="card" id="lock" hidden>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
     <h2 id="lockTitle">לוח הבקרה נעול</h2>
     <p id="lockHint" class="hint"></p>
-    <input id="pin" class="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" aria-label="קוד">
-    <input id="pin2" class="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" aria-label="הקוד שוב" placeholder="שוב" hidden>
-    <button class="b" id="pinGo" style="min-width:200px">פתיחה</button>
+    <div id="lockFirst" class="lockf" hidden>
+      <label class="f" id="lTokenWrap"><b>מפתח GitHub</b><input id="lToken" class="ltr" type="password" autocomplete="off" autocapitalize="off"></label>
+      <details class="hint"><summary>איך יוצרים מפתח GitHub</summary><ol class="howToken"></ol></details>
+      <details class="hint"><summary>מתקדם</summary><label class="f"><b>המאגר (לא חובה — הלוח מוצא אותו לבד)</b><input id="lRepo" class="ltr" placeholder="user/app-repo" autocapitalize="off" autocorrect="off"></label></details>
+    </div>
+    <input id="pw" class="pw" type="password" autocomplete="current-password" autocapitalize="off" aria-label="הסיסמה של הלוח" placeholder="הסיסמה של הלוח">
+    <input id="pw2" class="pw" type="password" autocomplete="new-password" autocapitalize="off" aria-label="הסיסמה שוב" placeholder="הסיסמה שוב" hidden>
+    <div id="pwStrength" class="hint" hidden></div>
+    <button class="b" id="pwGo" style="min-width:200px">פתיחה</button>
     <p id="lockMsg" class="hint"></p>
-    <button class="g" id="pinForgot">שכחתי את הקוד</button>
+    <button class="g" id="pwForgot">שכחתי את הסיסמה</button>
   </section>
 
   <div id="note" class="msg" hidden></div>
+  <div id="kitBanner" class="msg" hidden><span id="kitText"></span> <button class="b" id="kitGo"></button></div>
 
   <!-- עסקים -->
   <div data-panel="biz" style="display:grid;gap:14px">
@@ -180,7 +191,7 @@
       <h3>המפתחות של העסק</h3>
       <div id="eKeys" class="hint"></div>
       <div id="eKeyFields" class="grid"></div>
-      <label class="feat" id="eReplaceWrap" hidden style="margin-top:8px"><input type="checkbox" id="eReplaceAll"><div><b>אלה כל המפתחות של העסק</b><div class="hint">המפתחות שלו לא שמורים במכשיר הזה. מה שתשלחי מחליף את כל מה שב־GitHub (חובה לפחות Vercel Token). ההגדרות שכבר באתר עצמו נשארות.</div></div></label>
+      <label class="feat" id="eReplaceWrap" hidden style="margin-top:8px"><input type="checkbox" id="eReplaceAll"><div><b>אלה כל המפתחות של העסק</b><div class="hint">המפתחות שלו לא שמורים בלוח. מה שתשלח מחליף את כל מה שב־GitHub (חובה לפחות Vercel Token). ההגדרות שכבר באתר עצמו נשארות.</div></div></label>
       <div class="row" style="margin-top:10px">
         <button class="b" id="eSave">שמירה</button>
         <button class="g" id="eSaveKeys">שמירת מפתחות</button>
@@ -216,23 +227,23 @@
   <section class="card" data-panel="new" hidden>
     <h2>עסק חדש</h2>
     <div id="nDrafts" class="row"></div>
-    <p class="hint">הכול נשמר לבד תוך כדי (טיוטה). אפשר לעצור ולהמשיך אחר כך. בעלת העסק פותחת את החשבונות שלה לפי המדריך ושולחת את המפתחות (מדריך ← עסק חדש).</p>
+    <p class="hint">הכול נשמר לבד תוך כדי (טיוטה). אפשר לעצור ולהמשיך אחר כך. בעל העסק פותח את החשבונות שלו לפי המדריך ושולח את המפתחות (מדריך ← עסק חדש).</p>
     <div class="grid">
       <label class="f"><b>מזהה (אנגלית קטנה וספרות)</b><input id="nId" class="ltr" placeholder="dana" autocapitalize="off" autocorrect="off"></label>
       <label class="f"><b>שם העסק בעברית</b><input id="nNameHe"></label>
       <label class="f"><b>שם העסק באנגלית</b><input id="nNameEn" class="ltr"></label>
-      <label class="f"><b>שם בעל/ת העסק</b><input id="nOwner"></label>
+      <label class="f"><b>שם בעל העסק</b><input id="nOwner"></label>
       <label class="f"><b>עיר</b><input id="nCity"></label>
       <label class="f"><b>מייל העסק</b><input id="nEmail" class="ltr" type="email" autocapitalize="off"></label>
       <label class="f"><b>סוג העסק</b><select id="nVertical"></select></label>
       <label class="f"><b>צבעים</b><select id="nTheme"></select></label>
-      <label class="f"><b>בעל/ת העסק</b><select id="nGender"><option value="f">אישה</option><option value="m">גבר</option></select></label>
+      <label class="f"><b>בעל העסק</b><select id="nGender"><option value="f">אישה</option><option value="m">גבר</option></select></label>
       <label class="f"><b>הלקוחות</b><select id="nAudience"><option value="f">נשים</option><option value="m">גברים</option><option value="mixed">נשים וגברים</option></select></label>
       <label class="f"><b>שם משתמש לאדמין</b><input id="nAdmin" class="ltr" autocapitalize="off"></label>
       <label class="f"><b>סיסמת אדמין</b><input id="nPass" class="ltr" autocapitalize="off"></label>
     </div>
     <h3>תכונות</h3><div id="nFeats" class="grid"></div>
-    <h3>המפתחות שבעלת העסק שלחה</h3><div id="nKeys" class="grid"></div>
+    <h3>המפתחות שבעל העסק שלח</h3><div id="nKeys" class="grid"></div>
     <div class="row" style="margin-top:10px"><button class="b" id="nCreate">יצירת העסק</button><button class="g" id="nDownload">הורדת טיוטה</button><input type="file" id="nUpload" accept=".json" hidden><button class="g" id="nLoad">טעינת טיוטה</button></div>
     <p id="nStatus" class="hint"></p>
   </section>
@@ -251,18 +262,24 @@
   <!-- הגדרות -->
   <section class="card" data-panel="settings" hidden>
     <h2>חיבור ל־GitHub</h2>
-    <ol class="hint">
-      <li>github.com → התמונה שלך → Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b> → Generate new token.</li>
-      <li>שם: "לוח בקרה". Expiration: שנה. Repository access: <b>Only select repositories</b> → רק המאגר של האפליקציה.</li>
-      <li>Permissions: <b>Contents</b>, <b>Actions</b>, <b>Secrets</b> — Read and write (Metadata — Read נבחר לבד).</li>
-      <li>מעתיקים את המפתח לכאן. <span id="sWhere"></span></li>
-    </ol>
+    <p id="sConnInfo"></p>
+    <p class="hint">המפתח שמור בעותק הנעול, אז כל הטלפונים והמחשבים משתמשים בו. מחליפים אותו רק כשהוא פג (אחרי שנה) או בוטל:</p>
+    <ol class="hint howToken"></ol>
     <div class="grid">
-      <label class="f"><b>המאגר</b><input id="sRepo" class="ltr" placeholder="user/app-repo" autocapitalize="off" autocorrect="off"></label>
-      <label class="f"><b>מפתח GitHub</b><input id="sToken" class="ltr" type="password" autocomplete="off"></label>
+      <label class="f"><b>מפתח GitHub חדש</b><input id="sToken" class="ltr" type="password" autocomplete="off" autocapitalize="off"></label>
     </div>
-    <div class="row" style="margin-top:8px"><button class="b" id="sConnect">חיבור</button></div>
-    <h2 style="margin-top:18px">איך פונים אלייך (מופיע ב״התכונות שלי״ אצל כל עסק)</h2>
+    <details class="hint" style="margin-top:6px"><summary>מתקדם</summary><label class="f"><b>המאגר (לא חובה — הלוח מוצא אותו לבד)</b><input id="sRepo" class="ltr" placeholder="user/app-repo" autocapitalize="off" autocorrect="off"></label></details>
+    <div class="row" style="margin-top:8px"><button class="b" id="sConnect">החלפת מפתח GitHub</button></div>
+    <h2 style="margin-top:18px">הסיסמה של הלוח</h2>
+    <p class="hint">אותה סיסמה בכל טלפון ומחשב. אחרי שינוי, כל מכשיר אחר יבקש את הסיסמה החדשה.</p>
+    <div class="grid">
+      <label class="f"><b>סיסמה חדשה</b><input id="sPw" class="ltr" type="password" autocomplete="new-password" autocapitalize="off"></label>
+      <label class="f"><b>הסיסמה החדשה שוב</b><input id="sPw2" class="ltr" type="password" autocomplete="new-password" autocapitalize="off"></label>
+    </div>
+    <div class="row" style="margin-top:8px"><button class="g" id="sPwGo">שינוי סיסמה</button><button class="g" id="sForget">נעילת המכשיר הזה</button></div>
+    <p class="hint">״נעילת המכשיר הזה״: המכשיר שוכח את הסיסמה, וכדי לפתוח שוב מקלידים אותה. שום דבר לא נמחק.</p>
+    <p class="hint" id="sBoard"></p>
+    <h2 style="margin-top:18px">איך פונים אליך (מופיע ב״התכונות שלי״ אצל כל עסק)</h2>
     <div class="grid">
       <label class="f"><b>שם</b><input id="vName"></label>
       <label class="f"><b>וואטסאפ</b><input id="vWa" class="ltr" inputmode="tel"></label>
@@ -270,11 +287,6 @@
       <label class="f"><b>מייל</b><input id="vEmail" class="ltr" type="email" autocapitalize="off"></label>
     </div>
     <div class="row" style="margin-top:8px"><button class="b" id="vSave">שמירה</button></div>
-    <div id="sDevice" hidden>
-      <h2 style="margin-top:18px">המכשיר הזה</h2>
-      <p class="hint">הקוד שומר על מפתח ה־GitHub ועל מפתחות העסקים שהוקלדו כאן. "מחיקה מהמכשיר" לא מוחקת כלום ב־GitHub.</p>
-      <div class="row"><button class="g" id="sWipe">מחיקה מהמכשיר הזה</button></div>
-    </div>
   </section>
 </main>
 <!--BOOT-->

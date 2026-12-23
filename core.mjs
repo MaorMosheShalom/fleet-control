@@ -1,9 +1,13 @@
 // The control app's logic (fleet), shared by the two ways it runs:
-//   - the PC kit: server.mjs (start.bat), keys kept with Windows DPAPI;
-//   - the phone / any browser: the page itself (GitHub Pages), keys kept encrypted with her PIN.
+//   - the PC kit: server.mjs (start.bat);
+//   - the phone / any browser: the page itself (GitHub Pages).
+// Both keep the GitHub key and every business's keys in ONE locked copy shared by all devices
+// (vault-core.mjs: connect once, then only the password on any phone/PC, owner 2026-12-21).
 // It talks to GitHub ONLY through its API. Everything that differs between the two (where the GitHub
 // key and each business's keys are kept, drafts, libsodium, the site health check) comes in `env`.
 // Plain JavaScript that runs in Node 18+ and in a browser: no Buffer, no fs.
+
+import { passwordProblem } from "./vault-core.mjs";
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -16,6 +20,11 @@ export const b64 = (s) => {
 export const unb64 = (s) => dec.decode(Uint8Array.from(atob(String(s).replace(/\s/g, "")), (c) => c.charCodeAt(0)));
 export const safeName = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 40);
 const fail = (message, status) => Object.assign(new Error(message), { status });
+
+// She once connected the page to fleet-control (the phone page's own repo) and saw no businesses
+// (2026-12-21). The page now finds the app's repo itself: the one with app-features.json + businesses/.
+export const NO_APP_REPO =
+  "המפתח של GitHub לא פותח את המאגר של האפליקציה (זה עם הקוד של האתרים והתיקייה businesses) — כנראה נבחר בו רק fleet-control. פעם אחת ב־GitHub: github.com ← התמונה ← Settings ← Developer settings ← Fine-grained tokens ← המפתח ← Edit ← Repository access: להוסיף את המאגר של האפליקציה (ולהשאיר גם את fleet-control) ← Update. אחר כך מרעננים את הדף — אותו מפתח, לא צריך חדש.";
 
 // Versions: vYYYY.MM.DD-n, newest first (by date, then n: -10 after -9).
 export const VERSION_RE = /^v(\d{4})\.(\d{2})\.(\d{2})-(\d+)$/;
@@ -62,7 +71,10 @@ const MARK_LINE = new RegExp(`${MK}line\\s+!?([A-Za-z0-9_.-]+)`);
  *   getAuth(): {repo, token} | null, setAuth({repo, token}),
  *   keys: { read(id): object, write(id, obj) },
  *   drafts: { list(): [{name,savedAt,title}], get(name), put(name, draft) },
- *   health(url): {ok, status}, sodium(): libsodium (ready)
+ *   health(url): {ok, status}, sodium(): libsodium (ready),
+ *   vault: the shared locked copy (vault-core.mjs createSharedVault),
+ *   legacy?: what an older version kept on this device only, moved into the copy once:
+ *     { auth(): {repo, token}|null, keys(): {id: {...}}, drafts(): {name: {...}}, clear() }
  * }
  */
 export function createCore(env) {
@@ -83,6 +95,49 @@ export function createCore(env) {
     if (!res.ok) throw fail(`GitHub ${res.status}: ${data?.message ?? String(text).slice(0, 200)}`, res.status);
     return data;
   }
+  // Any repo, with a key given here (choosing the repo before it is saved).
+  async function ghWith(token, url) {
+    const res = await fetch(`${API}${url}`, { ...(env.fetchInit ?? {}), headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", ...(env.headers ?? {}) } });
+    const text = await res.text();
+    const data = text ? (() => { try { return JSON.parse(text); } catch { return text; } })() : null;
+    if (!res.ok) throw fail(`GitHub ${res.status}: ${data?.message ?? String(text).slice(0, 200)}`, res.status);
+    return data;
+  }
+  async function isAppRepo(token, repo) {
+    try {
+      await ghWith(token, `/repos/${repo}/contents/app-features.json?ref=main`);
+      const dir = await ghWith(token, `/repos/${repo}/contents/businesses?ref=main`);
+      return Array.isArray(dir);
+    } catch (e) {
+      if (e.status === 401) throw e;
+      return false;
+    }
+  }
+  async function findAppRepo(token) {
+    const repos = await ghWith(token, "/user/repos?per_page=100&sort=updated");
+    for (const r of (Array.isArray(repos) ? repos : []).filter((x) => x.name !== "fleet-control").slice(0, 30)) {
+      if (await isAppRepo(token, r.full_name)) return r.full_name;
+    }
+    return null;
+  }
+  const cleanRepo = (s) => String(s ?? "").trim().replace(/^https:\/\/github\.com\//, "").replace(/\.git$/, "").replace(/\/$/, "");
+  /** The key's user and the app's repo (typed, or found by itself). */
+  async function resolveRepo(token, typed) {
+    let user;
+    try { user = (await ghWith(token, "/user")).login; } catch (e) {
+      throw e.status === 401 ? fail("מפתח ה־GitHub לא תקין או שפג תוקפו — יוצרים מפתח חדש (ההוראות למטה)", 401) : e;
+    }
+    const repo = cleanRepo(typed);
+    if (repo) {
+      if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) throw fail("כתובת מאגר לא תקינה (משתמש/שם-המאגר)", 400);
+      if (!(await isAppRepo(token, repo))) throw fail(`${repo} הוא לא המאגר של האפליקציה (אין בו עסקים). משאירים את השדה ריק — הלוח ימצא לבד.`, 400);
+      return { repo, user };
+    }
+    const found = await findAppRepo(token);
+    if (!found) throw fail(NO_APP_REPO, 412);
+    return { repo: found, user };
+  }
+
   async function getFile(p, ref = "main") {
     try {
       const f = await gh("GET", `/contents/${encodeURI(p)}?ref=${ref}`);
@@ -154,20 +209,75 @@ export function createCore(env) {
   const routes = {
     "GET /api/state": async () => {
       const auth = await env.getAuth();
+      if (!auth?.token) return { repo: "", connected: false, user: null };
       let user = null;
-      if (auth?.token && auth?.repo) {
-        try { user = (await gh("GET", "/user")).login; } catch { user = null; }
+      try { user = (await ghWith(auth.token, "/user")).login; } catch (e) {
+        return { repo: auth.repo, connected: false, user: null, problem: e.status === 401 ? "מפתח ה־GitHub פג תוקף או בוטל — הגדרות ← החלפת מפתח GitHub (יוצרים מפתח חדש לפי ההוראות)." : e.message };
       }
-      return { repo: auth?.repo ?? "", connected: Boolean(user), user };
+      // The right repo? If not and the key opens the app's repo, switch to it by itself.
+      if (!auth.repo || !(await isAppRepo(auth.token, auth.repo))) {
+        const found = await findAppRepo(auth.token).catch(() => null);
+        if (found) {
+          await env.setAuth({ ...auth, repo: found });
+          return { repo: found, connected: true, user, switched: auth.repo || "" };
+        }
+        return { repo: auth.repo, connected: false, user, problem: NO_APP_REPO };
+      }
+      return { repo: auth.repo, connected: true, user };
     },
+    // A new GitHub key (the old one expired or was cancelled): saved in the shared copy, so every device has it.
     "POST /api/connect": async (body) => {
-      const repo = String(body.repo ?? "").trim().replace(/^https:\/\/github\.com\//, "").replace(/\.git$/, "").replace(/\/$/, "");
-      if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) throw fail("כתובת מאגר לא תקינה (משתמש/שם-המאגר)", 400);
       const token = String(body.token ?? "").trim();
       if (!token) throw fail("חסר מפתח GitHub", 400);
+      const { repo, user } = await resolveRepo(token, body.repo);
       await env.setAuth({ repo, token });
-      const r = await gh("GET", "");
-      return { ok: true, repo: r.full_name };
+      return { ok: true, repo, user };
+    },
+    // ── The shared locked copy ──
+    "GET /api/vault": async () => ({ state: await env.vault.state(), legacyToken: Boolean(env.legacy?.auth?.()?.token) }),
+    "POST /api/vault/create": async (body) => {
+      const legacyAuth = env.legacy?.auth?.() ?? null;
+      const token = String(body.token ?? "").trim() || legacyAuth?.token || "";
+      if (!token) throw fail("חסר מפתח GitHub", 400);
+      let problem = passwordProblem(body.password);
+      if (problem) throw fail(problem, 400);
+      if (body.password !== body.password2) throw fail("שתי הסיסמאות לא זהות", 400);
+      const { repo, user } = await resolveRepo(token, body.repo);
+      problem = passwordProblem(body.password, [user, ...repo.split("/")]);
+      if (problem) throw fail(problem, 400);
+      const keys = (await env.legacy?.keys?.()) ?? {};
+      const drafts = (await env.legacy?.drafts?.()) ?? {};
+      await env.vault.create(body.password, { auth: { repo, token }, keys, drafts }, { replace: body.replace === true });
+      await env.legacy?.clear?.();
+      return { ok: true, repo, user, moved: Object.keys(keys) };
+    },
+    "POST /api/vault/unlock": async (body) => {
+      if (!(await env.vault.unlock(String(body.password ?? "")))) {
+        await new Promise((r) => setTimeout(r, 800));
+        throw fail("סיסמה שגויה", 401);
+      }
+      // Keys an older version kept only on this device join the shared copy (the copy wins on a clash).
+      const keys = (await env.legacy?.keys?.()) ?? {};
+      const drafts = (await env.legacy?.drafts?.()) ?? {};
+      if (Object.keys(keys).length || Object.keys(drafts).length) {
+        await env.vault.update((d) => {
+          d.keys ??= {};
+          for (const [id, k] of Object.entries(keys)) d.keys[id] = { ...k, ...(d.keys[id] ?? {}) };
+          d.drafts = { ...drafts, ...(d.drafts ?? {}) };
+        }, "control: keys from an older device copy");
+      }
+      await env.legacy?.clear?.();
+      return { ok: true };
+    },
+    "POST /api/vault/forget": async () => { await env.vault.forget(); return { ok: true }; },
+    "POST /api/vault/flush": async () => { await env.vault.flush?.(); return { ok: true }; },
+    "POST /api/vault/password": async (body) => {
+      const auth = await env.getAuth();
+      const problem = passwordProblem(body.password, [auth?.repo?.split("/")[0], auth?.repo?.split("/")[1]]);
+      if (problem) throw fail(problem, 400);
+      if (body.password !== body.password2) throw fail("שתי הסיסמאות לא זהות", 400);
+      await env.vault.changePassword(body.password);
+      return { ok: true };
     },
     "GET /api/overview": async () => {
       const list = (await gh("GET", "/contents/businesses?ref=main")).filter((f) => f.name.endsWith(".json") && !f.name.startsWith("_"));
@@ -183,12 +293,20 @@ export function createCore(env) {
         getFile("results.json", "fleet-status"),
         getFile("published.json", "fleet-status"),
       ]);
-      const businesses = await Promise.all(list.map(async (f) => {
-        const [file, st] = await Promise.all([getFile(f.path), getFile(`status/${f.name.replace(/\.json$/, "")}/status.json`, "fleet-status")]);
-        const b = JSON.parse(file.text);
-        const local = await env.keys.read(b.id);
-        return { ...b, status: st ? JSON.parse(st.text) : null, fileHash: await businessFileHash(file.text), hasKeys: Object.keys(local).length > 0, hasSecret: secrets.includes(`BIZ_${b.id.toUpperCase()}`) };
-      }));
+      // A business whose file can't be read shows as a red card; the others still show.
+      const broken = [];
+      const businesses = (await Promise.all(list.map(async (f) => {
+        try {
+          const [file, st] = await Promise.all([getFile(f.path), getFile(`status/${f.name.replace(/\.json$/, "")}/status.json`, "fleet-status")]);
+          const b = JSON.parse(file.text);
+          if (!b.id) throw new Error("אין בקובץ מזהה (id)");
+          const local = await env.keys.read(b.id);
+          return { ...b, status: st ? JSON.parse(st.text) : null, fileHash: await businessFileHash(file.text), hasKeys: Object.keys(local).length > 0, hasSecret: secrets.includes(`BIZ_${b.id.toUpperCase()}`) };
+        } catch (e) {
+          broken.push({ id: f.name.replace(/\.json$/, ""), why: e.message });
+          return null;
+        }
+      }))).filter(Boolean);
       // Every version × every business. Results saved before results.json (only status.json) count too.
       const results = resultsFile ? JSON.parse(resultsFile.text) : {};
       for (const b of businesses) {
@@ -200,6 +318,7 @@ export function createCore(env) {
         .map((t) => ({ ...t, notes: notes[t.name]?.body ?? "", date: notes[t.name]?.date ?? null }));
       return {
         businesses,
+        broken,
         catalog: JSON.parse(catalogFile.text).features,
         tags,
         results,
@@ -254,7 +373,7 @@ export function createCore(env) {
       if (!Object.keys(incoming).length) throw fail("לא מולא אף מפתח", 400);
       const local = await env.keys.read(id);
       if (!Object.keys(local).length && !body.replaceAll && (await secretNames()).includes(`BIZ_${id.toUpperCase()}`)) {
-        throw fail("המפתחות של העסק הזה לא שמורים במכשיר הזה, אבל יש לו מפתחות ב־GitHub. שליחה עכשיו מחליפה את כולם — ממלאים את כל המפתחות שיש ומסמנים ״אלה כל המפתחות״.", 409);
+        throw fail("המפתחות של העסק הזה לא שמורים בלוח, אבל יש לו מפתחות ב־GitHub. שליחה עכשיו מחליפה את כולם — ממלאים את כל המפתחות שיש ומסמנים ״אלה כל המפתחות״.", 409);
       }
       if (body.replaceAll && !Object.keys(local).length && !incoming.VERCEL_TOKEN) throw fail("בהחלפת כל המפתחות חייבים לפחות את Vercel Token (בלעדיו אי אפשר לפרסם).", 400);
       const merged = { ...local, ...incoming };

@@ -1,8 +1,9 @@
 // The control page (fleet). Two ways it runs, same screens:
 //   - PC kit: served by server.mjs, which puts window.FC_BOOT (its token + config data) in the page;
-//     every action goes to that local server (keys kept with Windows DPAPI).
-//   - Phone / any browser (GitHub Pages): no server. core.mjs runs right here and talks to GitHub,
-//     and her keys sit in a PIN-locked box in this browser (web-store.mjs).
+//     every action goes to that local server.
+//   - Phone / any browser (GitHub Pages): no server. core.mjs runs right here and talks to GitHub.
+// Both use ONE locked copy of all keys shared by every device (vault-core.mjs): connected once
+// anywhere, then only the password on each phone / PC, and each device remembers it (owner 2026-12-21).
 import { renderGuide } from "./guide.js";
 
 const BOOT = window.FC_BOOT ?? null;
@@ -12,7 +13,6 @@ const note = (text, bad) => { const n = $("note"); n.hidden = !text; n.textConte
 let STATE = null;
 let DATA = BOOT?.data ?? null;
 let core = null;
-let vault = null;
 
 // ── The two modes ──────────────────────────────────────────────────────────────────────────────
 async function api(method, path, body) {
@@ -91,18 +91,38 @@ async function load() {
   try {
     const st = await api("GET", "/api/state");
     $("conn").textContent = st.connected ? `מחובר ל־${st.repo} (${st.user})` : "לא מחובר — הגדרות";
-    $("sRepo").value = st.repo || "";
-    if (!st.connected) { showTab("settings"); return; }
+    $("sConnInfo").innerHTML = st.connected ? `מחובר למאגר ${bdi(st.repo)} בתור ${bdi(st.user)}.` : "לא מחובר.";
+    if (st.switched !== undefined) note(`הלוח עבר למאגר של האפליקציה (${st.repo})${st.switched ? ` במקום ${st.switched}` : ""} — עכשיו כל העסקים מופיעים.`);
+    if (!st.connected) { showProblem(st.problem || "לא מחובר ל־GitHub — הגדרות ← החלפת מפתח GitHub."); return; }
     STATE = await api("GET", "/api/overview");
     const v = STATE.vendor || {}; $("vName").value = v.name || ""; $("vWa").value = v.whatsapp || ""; $("vPhone").value = v.phone || ""; $("vEmail").value = v.email || "";
     ACTIVITY = await api("GET", "/api/activity").catch(() => ACTIVITY);
     renderBusinesses(); renderPrices(); renderNewForm(); renderLive();
     if (!document.querySelector('[data-panel="updates"]').hidden) await renderUpdates();
     clearTimeout(pollTimer); pollTimer = setTimeout(pollActivity, running().length ? 20000 : 60000);
-  } catch (e) { note(e.message, true); }
+  } catch (e) { showProblem(explain(e.message)); }
+}
+// GitHub's answer in words she can act on (never an empty list without a reason).
+function explain(msg) {
+  const m = String(msg || "");
+  if (/GitHub 401/.test(m)) return "מפתח ה־GitHub פג תוקף או בוטל — הגדרות ← החלפת מפתח GitHub (יוצרים מפתח חדש לפי ההוראות שם).";
+  if (/GitHub 403/.test(m)) return "למפתח של GitHub חסרה הרשאה. ב־GitHub: המפתח ← Edit ← Permissions: Contents, Actions, Secrets — Read and write ← Update. (" + m + ")";
+  if (/GitHub 404/.test(m)) return "המאגר לא נמצא או שהמפתח לא פותח אותו — הגדרות ← החלפת מפתח GitHub. (" + m + ")";
+  return m;
+}
+function showProblem(text) {
+  showTab("biz");
+  const box = $("bizList"); box.innerHTML = "";
+  const el = document.createElement("div"); el.className = "callout bad"; el.dataset.problem = "1"; el.textContent = text;
+  box.appendChild(el);
 }
 function renderBusinesses() {
   const box = $("bizList"); box.innerHTML = "";
+  for (const x of STATE.broken || []) {
+    const el = document.createElement("div"); el.className = "biz callout bad"; el.dataset.biz = x.id;
+    el.textContent = `${x.id}: קובץ ההגדרות של העסק לא נקרא (${x.why}). מבקשים מ־Claude לתקן אותו.`;
+    box.appendChild(el);
+  }
   for (const b of STATE.businesses) {
     const el = document.createElement("div"); el.className = "biz"; el.dataset.biz = b.id;
     el.innerHTML = `<div class="row"><b style="flex:1"></b><span class="hint ltr"></span></div><div class="row verline"></div><div class="feats"></div><div class="row"><span class="health hint"></span></div><div class="row"><button class="g edit">עריכה ומפתחות</button></div>`;
@@ -139,7 +159,7 @@ async function openEdit(id) {
   for (const f of STATE.catalog) { const l = document.createElement("label"); l.className = "f"; l.innerHTML = `<b></b><input type="number" min="0" inputmode="numeric" data-price="${f.id}">`; l.querySelector("b").textContent = f.name; l.querySelector("input").value = (b.prices || {})[f.id] ?? ""; $("ePrices").appendChild(l); }
   keyFields($("eKeyFields"));
   const k = await api("GET", "/api/keys?id=" + id).catch(() => ({ keys: [] }));
-  const where = LOCAL ? "במחשב הזה" : "במכשיר הזה";
+  const where = "בלוח";
   $("eKeys").textContent = k.keys.length
     ? `שמורים ${where}: ${k.keys.join(", ")} (ממלאים רק מה שרוצים להחליף)`
     : b.hasSecret ? `יש לעסק מפתחות ב־GitHub, אבל הם לא שמורים ${where}.` : "אין עדיין מפתחות לעסק הזה.";
@@ -469,95 +489,184 @@ $("pSave").onclick = async () => {
 };
 
 // ── הגדרות ─────────────────────────────────────────────────────────────────────────────────────
-$("sConnect").onclick = async () => { try { await api("POST", "/api/connect", { repo: $("sRepo").value, token: $("sToken").value }); $("sToken").value = ""; note("מחובר ✓"); await load(); showTab("biz"); } catch (e) { note(e.message, true); } };
+const HOW_TOKEN = `
+  <li>github.com ← התמונה ← Settings ← Developer settings ← Personal access tokens ← <b>Fine-grained tokens</b> ← Generate new token.</li>
+  <li>שם: "לוח בקרה". Expiration: שנה. Repository access: <b>Only select repositories</b> ← בוחרים <b>שני</b> מאגרים: המאגר של האפליקציה (זה עם הקוד של האתרים) <b>ו־fleet-control</b>.</li>
+  <li>Permissions: <b>Contents</b>, <b>Actions</b>, <b>Secrets</b> — Read and write (Metadata — Read נבחר לבד) ← Generate token.</li>
+  <li>מעתיקים את המפתח לכאן. הוא נשמר בעותק הנעול בסיסמה שלך, וכל מכשיר משתמש בו.</li>`;
+for (const ol of document.querySelectorAll(".howToken")) ol.innerHTML = HOW_TOKEN;
+$("sConnect").onclick = async () => {
+  try {
+    const r = await api("POST", "/api/connect", { repo: $("sRepo").value, token: $("sToken").value });
+    $("sToken").value = ""; note(`המפתח החדש נשמר — מחובר ל־${r.repo}. כל המכשירים משתמשים בו מעכשיו.`); await load(); showTab("biz");
+  } catch (e) { note(e.message, true); }
+};
+$("sPwGo").onclick = async () => {
+  try {
+    $("sPwGo").disabled = true; note("מחליף סיסמה…");
+    await api("POST", "/api/vault/password", { password: $("sPw").value, password2: $("sPw2").value });
+    $("sPw").value = ""; $("sPw2").value = ""; note("הסיסמה הוחלפה. כל מכשיר אחר יבקש את הסיסמה החדשה.");
+  } catch (e) { note(e.message, true); } finally { $("sPwGo").disabled = false; }
+};
+const forget = async () => { await api("POST", "/api/vault/forget").catch(() => {}); location.reload(); };
+$("sForget").onclick = forget;
+$("lockBtn").onclick = forget;
 $("vSave").onclick = async () => { try { await api("PUT", "/api/vendor", { vendor: { name: $("vName").value.trim(), whatsapp: $("vWa").value.trim(), phone: $("vPhone").value.trim(), email: $("vEmail").value.trim() } }); note("נשמר."); } catch (e) { note(e.message, true); } };
-$("sWhere").textContent = LOCAL
-  ? "הוא נשמר מוצפן, ורק המשתמש שלך ב־Windows יכול לקרוא אותו."
-  : "הוא נשמר מוצפן במכשיר הזה בלבד, נעול בקוד שלך. הוא לא נשלח לשום מקום חוץ מ־GitHub.";
+
+// ── The board's own version (owner 2026-12-21: "every time I have changes, the other PC gets them
+// too"). PC: the server compares itself with the phone page (version.json) and updates with one tap,
+// then restarts on the same address. Phone: the page notices a newer version.json and offers a refresh.
+let BOARD = null;
+let boardTimer = null;
+const showBoard = (v) => { $("sBoard").textContent = `גרסת הלוח: ${v.commit || v.current || v.version || "—"}${v.builtAt ? " · " + new Date(v.builtAt).toLocaleDateString("he-IL") : ""}`; };
+function kitBanner(text, button, fn) {
+  $("kitBanner").hidden = false; $("kitText").textContent = text;
+  $("kitGo").hidden = !button; $("kitGo").textContent = button || ""; $("kitGo").onclick = fn;
+}
+async function checkBoard() {
+  clearTimeout(boardTimer);
+  try {
+    if (LOCAL) {
+      const v = await api("GET", "/api/kit");
+      showBoard(v);
+      if (v.available) kitBanner("יש עדכון ללוח הבקרה.", "לעדכן עכשיו", updateKit);
+    } else {
+      const v = await fetch(`version.json?t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null));
+      if (v && !BOARD) { BOARD = v; showBoard(v); }
+      else if (v && v.version !== BOARD.version) kitBanner("יש עדכון ללוח הבקרה.", "לרענון", () => location.reload());
+    }
+  } catch {}
+  boardTimer = setTimeout(checkBoard, 10 * 60_000);
+}
+async function updateKit() {
+  kitBanner("מתעדכן… הלוח ייפתח מחדש לבד.", "", null);
+  try {
+    const r = await api("POST", "/api/kit/update");
+    if (!r.ok) { $("kitBanner").hidden = true; note("העדכון לא הושלם — הלוח נשאר כמו שהיה. (" + r.why + ")", true); return; }
+  } catch { /* the server is already restarting */ }
+  sessionStorage.setItem("fc.updated", "1");
+  await new Promise((res) => setTimeout(res, 1500));
+  for (let i = 0; i < 60; i++) {
+    try { await api("POST", "/api/ping"); location.reload(); return; } catch { await new Promise((res) => setTimeout(res, 1000)); }
+  }
+  note("הלוח לא חזר — סוגרים את החלון השחור ופותחים שוב את start.bat.", true);
+}
 
 // ── Start ──────────────────────────────────────────────────────────────────────────────────────
 async function startApp() {
   document.body.classList.remove("locked");
   $("lock").hidden = true;
+  $("lockBtn").hidden = false;
   await load();
+  if (sessionStorage.getItem("fc.updated")) { sessionStorage.removeItem("fc.updated"); note("הלוח עודכן ✓"); }
+  checkBoard();
   if (LOCAL) {
     const local = localStorage.getItem("fleet-new-draft");
     if (local && STATE) { const d = JSON.parse(local); if (d.fields && d.fields.nId) note(`יש טיוטה של עסק חדש (${d.title}) — בלשונית ״עסק חדש״ ← להמשיך.`); }
   }
 }
+// Drafts are written online every few seconds; when the page goes to the background, right away.
+// Back on screen (a phone coming back to the board): is there a newer board?
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) api("POST", "/api/vault/flush").catch(() => {});
+  else if (STATE && !LOCAL) checkBoard();
+});
+
+// The lock screen: "first" (connect once: GitHub key + a password), "reset" (forgot the password:
+// connect again over the old copy), "locked" (only the password).
+let LOCKMODE = "locked";
+function showLock(v) {
+  document.body.classList.add("locked");
+  $("lock").hidden = false;
+  LOCKMODE = v.state === "none" ? "first" : v.state === "reset" ? "reset" : "locked";
+  const first = LOCKMODE !== "locked";
+  $("lockTitle").textContent = LOCKMODE === "first" ? "חיבור ראשון — פעם אחת בלבד" : LOCKMODE === "reset" ? "סיסמה חדשה ללוח" : "לוח הבקרה נעול";
+  $("lockHint").textContent = LOCKMODE === "first"
+    ? "מדביקים את מפתח ה־GitHub ובוחרים סיסמה ללוח (לפחות 10 תווים: אותיות ומספרים, או כמה מילים). מעכשיו, בכל טלפון או מחשב — רק הסיסמה."
+    : LOCKMODE === "reset"
+      ? "אין דרך לשחזר סיסמה. אם יש מכשיר שעוד פתוח — עדיף שם: הגדרות ← שינוי סיסמה. אחרת: מפתח GitHub + סיסמה חדשה. מפתחות העסקים שהיו שמורים בלוח יימחקו ממנו (באתרים וב־GitHub הם נשארים), ואז בעדכון מפתחות לעסק מסמנים ״אלה כל המפתחות״."
+      : "מקלידים את הסיסמה של הלוח — אותה סיסמה בכל טלפון ומחשב. המכשיר הזה יזכור אותה.";
+  if (v.legacyToken && LOCKMODE === "first") $("lockHint").textContent += " מפתח ה־GitHub כבר שמור במחשב הזה — רק בוחרים סיסמה.";
+  $("lockFirst").hidden = !first;
+  $("lTokenWrap").hidden = Boolean(v.legacyToken) && LOCKMODE === "first";
+  $("pw2").hidden = !first;
+  $("pwStrength").hidden = !first;
+  $("pw").autocomplete = first ? "new-password" : "current-password";
+  $("pwGo").textContent = first ? "חיבור" : "פתיחה";
+  $("pwForgot").hidden = LOCKMODE !== "locked";
+  $("pw").value = ""; $("pw2").value = ""; $("lockMsg").textContent = ""; $("lockMsg").className = "hint";
+  setTimeout(() => (first && !$("lTokenWrap").hidden ? $("lToken") : $("pw")).focus(), 50);
+}
+let strengthOf = null;
+$("pw").addEventListener("input", () => {
+  if ($("pwStrength").hidden || !strengthOf) return;
+  const s = strengthOf($("pw").value);
+  $("pwStrength").textContent = $("pw").value ? `חוזק: ${s.label}` : "";
+  $("pwStrength").style.color = s.score === 0 ? "var(--bad)" : s.score === 1 ? "var(--warn)" : "var(--ok)";
+});
+async function submitLock() {
+  const msg = (text, bad) => { $("lockMsg").textContent = text; $("lockMsg").className = bad ? "hint bad" : "hint"; };
+  $("pwGo").disabled = true;
+  try {
+    if (LOCKMODE === "locked") {
+      msg("פותח…");
+      await api("POST", "/api/vault/unlock", { password: $("pw").value });
+      return startApp();
+    }
+    msg("מתחבר… (כמה שניות)");
+    const r = await api("POST", "/api/vault/create", { token: $("lToken").value, repo: $("lRepo").value, password: $("pw").value, password2: $("pw2").value, replace: LOCKMODE === "reset" });
+    $("lToken").value = "";
+    await startApp();
+    note(`מחובר ל־${r.repo}. מעכשיו בכל טלפון או מחשב: פותחים את הלוח ומקלידים רק את הסיסמה.`);
+  } catch (e) {
+    msg(e.message, true);
+    if (LOCKMODE === "locked") $("pw").value = "";
+  } finally {
+    $("pwGo").disabled = false;
+  }
+}
+$("pwGo").onclick = submitLock;
+for (const id of ["pw", "pw2", "lToken"]) $(id).addEventListener("keydown", (e) => { if (e.key === "Enter") submitLock(); });
+$("pwForgot").onclick = () => showLock({ state: "reset" });
+
+async function boot() {
+  let v;
+  try { v = await api("GET", "/api/vault"); } catch (e) {
+    showLock({ state: "locked" });
+    $("lockMsg").textContent = explain(e.message); $("lockMsg").className = "hint bad";
+    return;
+  }
+  if (v.state === "open") return startApp();
+  showLock(v);
+}
 
 if (LOCAL) {
   setInterval(() => api("POST", "/api/ping").catch(() => {}), 60000);
-  startApp();
+  strengthOf = (await import("./vault-core.mjs")).passwordStrength;
+  boot();
 } else {
-  // Phone / browser: the logic runs here; her keys sit behind her PIN.
-  const [{ createCore }, { createVault }] = await Promise.all([import("./core.mjs"), import("./web-store.mjs")]);
+  // Phone / browser: the logic runs here, against GitHub's API.
+  const [{ createCore }, { createBrowserVault, legacyBrowser }, vc] = await Promise.all([import("./core.mjs"), import("./web-store.mjs"), import("./vault-core.mjs")]);
+  strengthOf = vc.passwordStrength;
   DATA = await fetch("config-data.json", { cache: "no-store" }).then((r) => r.json()).catch(() => ({}));
-  vault = createVault();
+  const apiBase = document.querySelector('meta[name="fc-api"]')?.content || "https://api.github.com";
+  // Where the locked copy is: this page's own repo, read from its address (<owner>.github.io/<repo>/).
+  const vault = createBrowserVault({ apiBase, repo: document.querySelector('meta[name="fc-vault"]')?.content || vc.vaultRepoFromAddress(location.href) });
   core = createCore({
-    apiBase: document.querySelector('meta[name="fc-api"]')?.content || "https://api.github.com",
+    apiBase,
     headers: { "X-GitHub-Api-Version": "2022-11-28" },
     fetchInit: { cache: "no-store" },
     getAuth: () => vault.getAuth(),
     setAuth: (a) => vault.setAuth(a),
     keys: vault.keys,
     drafts: vault.drafts,
+    vault,
+    legacy: legacyBrowser,
     async health(url) {
       try { await fetch(new URL("/terms", url), { mode: "no-cors", cache: "no-store" }); return { ok: true, status: "" }; }
       catch { return { ok: false, status: "לא עונה" }; }
     },
     sodium: loadSodium,
   });
-  $("lockBtn").hidden = false;
-  $("sDevice").hidden = false;
-  $("lockBtn").onclick = () => { vault.lock(); location.reload(); };
-  $("sWipe").onclick = () => { if (confirm("למחוק מהמכשיר הזה את מפתח ה־GitHub, מפתחות העסקים והטיוטות? ב־GitHub לא נמחק כלום.")) { vault.wipe(); location.reload(); } };
-  // Locks itself after 10 minutes in the background.
-  let hiddenAt = 0;
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) hiddenAt = Date.now();
-    else if (hiddenAt && Date.now() - hiddenAt > 10 * 60_000 && vault.unlocked()) { vault.lock(); location.reload(); }
-  });
-  showLock();
-}
-
-function showLock() {
-  document.body.classList.add("locked");
-  $("lock").hidden = false;
-  const creating = !vault.exists();
-  $("lockTitle").textContent = creating ? "בחירת קוד לטלפון הזה" : "לוח הבקרה נעול";
-  $("lockHint").textContent = creating
-    ? "4 עד 6 ספרות. הקוד נועל את מפתח ה־GitHub ואת מפתחות העסקים שיישמרו כאן. אחרי 5 טעויות ברצף — הכול נמחק מהמכשיר (ב־GitHub לא נמחק כלום)."
-    : `מקלידים את הקוד. נשארו ${vault.triesLeft()} ניסיונות.`;
-  $("pin2").hidden = !creating;
-  $("pinGo").textContent = creating ? "שמירת הקוד" : "פתיחה";
-  $("pinForgot").hidden = creating;
-  $("pin").value = ""; $("pin2").value = ""; $("lockMsg").textContent = "";
-  setTimeout(() => $("pin").focus(), 50);
-}
-async function submitPin() {
-  const pin = $("pin").value.trim();
-  if (!vault.validPin(pin)) { $("lockMsg").textContent = "4 עד 6 ספרות"; return; }
-  $("pinGo").disabled = true;
-  try {
-    if (!vault.exists()) {
-      if (pin !== $("pin2").value.trim()) { $("lockMsg").textContent = "שני הקודים לא זהים"; return; }
-      await vault.create(pin);
-      await startApp();
-      return;
-    }
-    $("lockMsg").textContent = "בודק…";
-    const r = await vault.unlock(pin);
-    if (r === true) return startApp();
-    if (r === "wiped") { alert("5 טעויות ברצף — כל מה שהיה שמור בטלפון הזה נמחק. ב־GitHub לא נמחק כלום: בוחרים קוד חדש ומתחברים שוב."); return showLock(); }
-    $("pin").value = "";
-    $("lockMsg").textContent = `קוד שגוי. נשארו ${vault.triesLeft()} ניסיונות.`;
-  } finally {
-    $("pinGo").disabled = false;
-  }
-}
-if (!LOCAL) {
-  $("pinGo").onclick = submitPin;
-  for (const id of ["pin", "pin2"]) $(id).addEventListener("keydown", (e) => { if (e.key === "Enter") submitPin(); });
-  $("pinForgot").onclick = () => { if (confirm("למחוק את מה שבטלפון הזה ולהתחיל מחדש? ב־GitHub לא נמחק כלום — רק צריך להתחבר שוב עם מפתח GitHub.")) { vault.wipe(); showLock(); } };
+  boot();
 }

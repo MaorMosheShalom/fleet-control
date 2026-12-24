@@ -27,32 +27,35 @@ function bigPicture(state) {
 }
 
 function row(k, v, small) {
-  return `<div><span class="k">${esc(k)}</span><span class="v">${v}${small ? `<small>${esc(small)}</small>` : ""}</span></div>`;
+  return `<div><span class="k">${esc(k)}</span><span class="v">${v}${small ? `<small>${esc(small).replace(/→/g, "←")}</small>` : ""}</span></div>`;
 }
 
 function whoHasWhat(state) {
   if (!state) return `<section><h2>מי מחזיק מה</h2><p class="hint">מתחברים ל־GitHub (הגדרות) כדי לראות את החשבונות של כל עסק.</p></section>`;
   const acc = state.accounts ?? {};
-  const you = (acc.you ?? []).map((a) => row(a.service, /[\u0590-\u05FF]/.test(a.account) ? esc(a.account) : ltr(a.account), a.holds)).join("");
+  // "a → b" in the accounts file is a path: shown right to left ("a ← b"), each English part kept whole.
+  const path = (v) => String(v ?? "").split(/\s*[→←]\s*/).map((p) => (/[\u0590-\u05FF]/.test(p) ? esc(p) : ltr(p))).join(" ← ");
+  const you = (acc.you ?? []).map((a) => row(a.service, path(a.account), a.holds)).join("");
   const cards = state.businesses.map((b) => {
     const a = acc.businesses?.[b.id] ?? {};
     const t = b.tenant ?? {};
-    const vercel = [a.vercel?.team, a.vercel?.project].filter(Boolean).join(" → ");
-    const neon = [a.neon?.org, a.neon?.project, a.neon?.database && a.neon.database !== a.neon?.project ? `מסד ${a.neon.database}` : ""].filter(Boolean).join(" → ");
+    // A path of accounts reads right to left, like the page: "צוות ← פרויקט", each English name kept whole.
+    const vercel = [a.vercel?.team, a.vercel?.project].filter(Boolean).map(ltr).join(" ← ");
+    const neon = [a.neon?.org && ltr(a.neon.org), a.neon?.project && ltr(a.neon.project), a.neon?.database && a.neon.database !== a.neon?.project ? `מסד ${ltr(a.neon.database)}` : ""].filter(Boolean).join(" ← ");
     const site = b.siteUrl || a.site || "";
     const keysOk = b.hasSecret ? `<span class="ok">✓ שמורים ב־GitHub</span>` : `<span class="bad">✗ אין עדיין</span>`;
     return `<div class="acct">
       <div class="acct-head"><span>${esc(t.businessNameHe || b.id)}</span><span class="hint ltr">${esc(b.id)}</span></div>
       ${row("האתר", site ? `<a href="${esc(site)}" target="_blank" rel="noopener" dir="ltr">${esc(site.replace(/^https:\/\//, ""))}</a>` : "עוד אין (נוצר בפרסום הראשון)", "הכניסה שלו: הכתובת + ‎/admin")}
       ${row("Gmail", a.gmail || t.contactEmail ? ltr(a.gmail || t.contactEmail) : "—", "שולח את המיילים ללקוחות שלו")}
-      ${row("Vercel (האתר)", vercel ? ltr(vercel) : "—", a.vercel?.account ? `בחשבון ${a.vercel.account}` : "בחשבון שלו")}
-      ${row("Neon (הנתונים)", neon ? ltr(neon) : "—", a.neon?.youAreAdmin ? "אתה מנהל שם גם (כדי לקבל מפתח)" : "בחשבון שלו")}
+      ${row("Vercel (האתר)", vercel || "—", a.vercel?.account ? `בחשבון ${a.vercel.account}` : "בחשבון שלו")}
+      ${row("Neon (הנתונים)", neon || "—", a.neon?.youAreAdmin ? "אתה מנהל שם גם (כדי לקבל מפתח)" : "בחשבון שלו")}
       ${row("שם משתמש לאדמין", `<span class="ltr">${esc(t.adminUsername || "—")}</span>`, "הסיסמה לא נשמרת כאן")}
       ${row("המפתחות שלו", keysOk, `BIZ_${b.id.toUpperCase()} — רק הבדיקות והפרסום קוראים אותם`)}
       ${row("גרסה", b.version ? ltr(b.version) : "עוד לא פורסם", `${(b.features ?? []).length} תכונות`)}
       ${row("גישה לקוד", a.codeAccess ? "יש" : "אין", "רק אתה רואה ומשנה את הקוד")}
-      ${a.connections ? row("החיבורים שלו", esc(a.connections), "שמורים במסד הנתונים שלו ונשארים בכל עדכון") : ""}
-      ${a.notes ? row("הערה", esc(a.notes)) : ""}
+      ${a.connections ? row("החיבורים שלו", esc(a.connections).replace(/→/g, "←"), "שמורים במסד הנתונים שלו ונשארים בכל עדכון") : ""}
+      ${a.notes ? row("הערה", esc(a.notes).replace(/→/g, "←")) : ""}
     </div>`;
   }).join("");
   return `

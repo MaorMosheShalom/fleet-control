@@ -10,6 +10,49 @@ const BOOT = window.FC_BOOT ?? null;
 const LOCAL = Boolean(BOOT?.token);
 const $ = (id) => document.getElementById(id);
 const note = (text, bad) => { const n = $("note"); n.hidden = !text; n.textContent = text || ""; n.style.color = bad ? "var(--bad)" : ""; if (text) n.scrollIntoView({ block: "nearest", behavior: "smooth" }); };
+
+// ── Right to left everywhere (owner 2026-12-24) ────────────────────────────────────────────────
+// The page is Hebrew, right to left. Every English run inside it (GitHub, Settings, a version, a
+// key's name…) is set apart so it reads left to right by itself, and the Hebrew around it — and
+// the "←" between steps — stays right to left. One pass over the page, again on every change, so
+// messages from core.mjs / vault-core.mjs and the guide are covered too. Text is wrapped, never
+// changed: copying still gives the plain text.
+const LATIN_RUN = /\/?[A-Za-z](?:[\w.:/@+#&'’-]*[\w/])?(?: +[A-Za-z0-9](?:[\w.:/@+#&'’-]*[\w/])?)*/g;
+const BIDI_SKIP = new Set(["SCRIPT", "STYLE", "CODE", "PRE", "TEXTAREA", "OPTION", "BDI", "TITLE"]);
+function isolateLatin(root) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode(t) {
+      const p = t.parentElement;
+      if (!p || BIDI_SKIP.has(p.tagName) || !/[A-Za-z]/.test(t.data)) return NodeFilter.FILTER_REJECT;
+      if (p.closest('bdi, [dir="ltr"], .ltr, [data-raw]')) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;
+    },
+  });
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  for (const t of nodes) {
+    const parts = [];
+    let last = 0;
+    for (const m of t.data.matchAll(LATIN_RUN)) {
+      if (m.index > last) parts.push(document.createTextNode(t.data.slice(last, m.index)));
+      const b = document.createElement("bdi"); b.dir = "ltr"; b.textContent = m[0]; parts.push(b);
+      last = m.index + m[0].length;
+    }
+    if (!parts.length) continue;
+    if (last < t.data.length) parts.push(document.createTextNode(t.data.slice(last)));
+    t.replaceWith(...parts);
+  }
+}
+/** The same for plain text (confirm boxes): Unicode isolates around each English run. */
+const isoText = (s) => String(s).replace(LATIN_RUN, (m) => `\u2066${m}\u2069`);
+let bidiQueued = false;
+new MutationObserver(() => {
+  if (bidiQueued) return;
+  bidiQueued = true;
+  queueMicrotask(() => { bidiQueued = false; isolateLatin(document.body); });
+}).observe(document.body, { childList: true, subtree: true, characterData: true });
+isolateLatin(document.body);
+
 let STATE = null;
 let DATA = BOOT?.data ?? null;
 let core = null;
@@ -358,7 +401,7 @@ async function pollActivity() {
 }
 async function publish(tag, list) {
   if (!list.length) return;
-  if (!confirm(`לפרסם את ${tag.name} ל: ${list.map(nameOf).join(", ")}?\nהאתר יתעדכן תוך כמה דקות. אם משהו נכשל — האתר נשאר על הגרסה הקודמת.`)) return;
+  if (!confirm(isoText(`לפרסם את ${tag.name} ל: ${list.map(nameOf).join(", ")}?\nהאתר יתעדכן תוך כמה דקות. אם משהו נכשל — האתר נשאר על הגרסה הקודמת.`))) return;
   try {
     await api("POST", "/api/run", { workflow: "publish", businesses: list.map((b) => b.id).join(","), version: tag.name });
     note(`הפרסום של ${tag.name} התחיל. ההתקדמות מופיעה כאן למעלה ("עכשיו רץ").`);

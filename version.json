@@ -1,13 +1,13 @@
 {
-  "version": "26adecbfc79d",
-  "commit": "fdff1ed",
-  "builtAt": "2026-12-23T23:28:40.885Z",
+  "version": "7321b5602a4f",
+  "commit": "c7f47e5",
+  "builtAt": "2026-12-24T00:40:11.575Z",
   "files": {
     "index.html": "72410c42a75d02c6f9b65c9b2600351e44bc482ced68abebd3984cc95060b40e",
-    "page.js": "4a7fbcf61672076fb58d8ee72dee4ff71327502608289a42ad2525b580c3c641",
+    "page.js": "5fb09bfbf7a3dbe622307d418d9ed4ec16e0cdfd0ac895d6fcf7bb03aaabd93d",
     "core.mjs": "29326b11c1b13085f23f7d74107ab8136fefebebb4537bb0f776e795cb4d02f7",
     "vault-core.mjs": "fbaa664341f8710fa0a53ae4d74a2f21e45bb1ad2daf5a6622f1bbf5f71a9e89",
-    "guide.js": "ec35db16a993316d4f2bd5d954bd838b830fdb60786cc654a6297955d53aa06b",
+    "guide.js": "ecccf18688171d1c265b69944c66fefd1a91288742f88c6fa79bc7d80d7e910f",
     "server.mjs": "5b3aa58c22fbd78ecb4a7e672a2cfcaab477b98dd3196d8a671af7d86fa16b1b",
     "update.mjs": "0c189d8d7f2d935687e2d7ec79e6ea7a179568104518fa4ef824de384e309b2f",
     "kit-files.mjs": "0a48d96c4d68f727aa6bcb797465fb97662eb9a3e82ebd9a5142e9dce99aa1ad",

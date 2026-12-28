@@ -279,6 +279,14 @@
     <div class="row" style="margin-top:8px"><button class="g" id="sPwGo">שינוי סיסמה</button><button class="g" id="sForget">נעילת המכשיר הזה</button></div>
     <p class="hint">״נעילת המכשיר הזה״: המכשיר שוכח את הסיסמה, וכדי לפתוח שוב מקלידים אותה. שום דבר לא נמחק.</p>
     <p class="hint" id="sBoard"></p>
+    <h2 style="margin-top:18px">התראות על תקלות (מייל)</h2>
+    <p class="hint">הבדיקה השעתית שולחת מייל כשאתר לא עונה או כשיש בו תקלה. השליחה היא מחשבון Gmail של הלוח, עם סיסמת אפליקציה (Google → אבטחה → סיסמאות לאפליקציות).</p>
+    <div class="grid">
+      <label class="f"><b>Gmail ששולח</b><input id="mUser" class="ltr" type="email" autocapitalize="off"></label>
+      <label class="f"><b>סיסמת אפליקציה</b><input id="mPass" class="ltr" type="password" autocomplete="off" autocapitalize="off"></label>
+      <label class="f"><b>לאן לשלוח (ריק = לאותו Gmail)</b><input id="mTo" class="ltr" type="email" autocapitalize="off"></label>
+    </div>
+    <div class="row" style="margin-top:8px"><button class="b" id="mSave">שמירה</button></div>
     <h2 style="margin-top:18px">איך פונים אליך (מופיע ב״התכונות שלי״ אצל כל עסק)</h2>
     <div class="grid">
       <label class="f"><b>שם</b><input id="vName"></label>

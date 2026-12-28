@@ -187,9 +187,58 @@ function renderBusinesses() {
     el.querySelector(".feats").innerHTML = (b.features || []).map((f) => `<span class="pill">${(STATE.catalog.find((c) => c.id === f) || {}).name || f}</span>`).join("");
     el.querySelector(".edit").onclick = () => openEdit(b.id);
     const siteUrl = b.siteUrl || STATE.accounts?.businesses?.[b.id]?.site;
-    if (siteUrl) api("GET", "/api/health?url=" + encodeURIComponent(siteUrl)).then((h) => { el.querySelector(".health").innerHTML = h.ok ? "<span class='ok'>● האתר באוויר</span>" : `<span class='bad'>● האתר לא עונה (${h.status})</span>`; }).catch(() => {});
+    // 12i: the hourly watch (fleet-status:health.json) — a light, what's wrong, and the buttons.
+    const watch = STATE.health?.businesses?.[b.id];
+    if (watch) renderWatch(el, b, watch);
+    else if (siteUrl) api("GET", "/api/health?url=" + encodeURIComponent(siteUrl)).then((h) => { el.querySelector(".health").innerHTML = h.ok ? "<span class='ok'>● האתר באוויר</span>" : `<span class='bad'>● האתר לא עונה (${h.status})</span>`; }).catch(() => {});
+    if (b.version) el.appendChild(opsRow(b));
     box.appendChild(el);
   }
+}
+// ── תקינות (12i) ────────────────────────────────────────────────────────────────────────────────
+const WHEN = (iso) => { try { return new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jerusalem", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso)).replace(",", ""); } catch { return ""; } };
+function renderWatch(el, b, w) {
+  const cls = w.level === "ok" ? "ok" : w.level === "warn" ? "warn" : "bad";
+  const word = w.level === "ok" ? "תקין" : w.level === "warn" ? "שים לב" : "תקלה";
+  const box = el.querySelector(".health");
+  box.innerHTML = `<span class="${cls}">● ${word}</span> <span>(בדיקה ${esc(WHEN(w.checkedAt))}${w.lastBackupAt ? ` · גיבוי אחרון ${esc(WHEN(w.lastBackupAt))}` : ""})</span>`;
+  if (w.problems?.length) box.insertAdjacentHTML("beforeend", `<div class="${cls}" style="font-size:13px">${w.problems.map(esc).join("<br>")}</div>`);
+}
+function opsRow(b) {
+  const row = document.createElement("div"); row.className = "row ops";
+  const mk = (label, fn) => { const x = document.createElement("button"); x.className = "g"; x.textContent = label; x.onclick = fn; row.appendChild(x); };
+  mk("חיבור ניטור", async () => {
+    if (!confirm(`ליצור מפתח ניטור ל${nameOf(b)}? הבדיקה השעתית תתחיל אחרי הפרסום הבא של העסק.`)) return;
+    try { await api("POST", "/api/monitor", { id: b.id }); note("מפתח הניטור נשמר. הוא יגיע לאתר בפרסום הבא."); } catch (e) { note(e.message, true); }
+  });
+  mk("הפעלה מחדש", async () => {
+    if (!confirm(`להפעיל מחדש את האתר של ${nameOf(b)}? אותה גרסה עולה מחדש בכמה דקות.`)) return;
+    try { await api("POST", "/api/action", { id: b.id, action: "restart" }); note("ההפעלה מחדש התחילה (כמה דקות)."); pollActivity(); } catch (e) { note(e.message, true); }
+  });
+  mk("הרצת הפעולות האוטומטיות", async () => {
+    try { await api("POST", "/api/action", { id: b.id, action: "run_jobs" }); note("הפעולות האוטומטיות רצות עכשיו."); pollActivity(); } catch (e) { note(e.message, true); }
+  });
+  if ((b.features || []).includes("backup")) mk("שחזור מגיבוי", () => openRestore(b, row));
+  return row;
+}
+async function openRestore(b, row) {
+  const old = row.parentElement.querySelector(".restore"); if (old) { old.remove(); return; }
+  const box = document.createElement("div"); box.className = "restore callout"; box.textContent = "טוען גיבויים...";
+  row.after(box);
+  try {
+    const { backups } = await api("GET", "/api/backups?id=" + b.id);
+    if (!backups.length) { box.textContent = "אין גיבויים זמינים."; return; }
+    const kind = { hourly: "שעתי", nightly: "לילי", full: "שבועי מלא" };
+    box.innerHTML = `<p>לאיזה זמן להחזיר את הנתונים של ${esc(nameOf(b))}? (התמונות לא משתנות)</p><div class="row"><select class="pick"></select><button class="b go">שחזור</button></div><p class="hint">לפני השחזור נשמר עותק של המצב הנוכחי (ענף ״before-restore״ ב־Neon), כך שגם שחזור אפשר לבטל.</p>`;
+    const sel = box.querySelector(".pick");
+    for (const x of backups) { const o = document.createElement("option"); o.value = x.artifact; o.textContent = `${WHEN(x.at)} · ${kind[x.kind] || x.kind}`; sel.appendChild(o); }
+    box.querySelector(".go").onclick = async () => {
+      const label = sel.selectedOptions[0]?.textContent || "";
+      if (!confirm(`להחזיר את כל הנתונים של ${nameOf(b)} ל־${label}?\nכל מה שהשתנה אחרי הזמן הזה (תורים, לקוחות, תשלומים) יחזור למצב של אז.`)) return;
+      if (!confirm("בטוח? זו פעולה גדולה. (העותק של המצב הנוכחי נשמר לפני השחזור.)")) return;
+      try { await api("POST", "/api/restore", { id: b.id, artifact: sel.value }); box.remove(); note("השחזור התחיל. התוצאה תופיע בפעילות."); pollActivity(); } catch (e) { note(e.message, true); }
+    };
+  } catch (e) { box.textContent = e.message; }
 }
 let EDIT = null;
 async function openEdit(id) {
@@ -554,6 +603,7 @@ $("sPwGo").onclick = async () => {
 const forget = async () => { await api("POST", "/api/vault/forget").catch(() => {}); location.reload(); };
 $("sForget").onclick = forget;
 $("lockBtn").onclick = forget;
+$("mSave").onclick = async () => { try { await api("POST", "/api/fleet-mail", { user: $("mUser").value.trim(), pass: $("mPass").value, to: $("mTo").value.trim() }); $("mPass").value = ""; note("נשמר. ההתראות יישלחו מהכתובת הזו."); } catch (e) { note(e.message, true); } };
 $("vSave").onclick = async () => { try { await api("PUT", "/api/vendor", { vendor: { name: $("vName").value.trim(), whatsapp: $("vWa").value.trim(), phone: $("vPhone").value.trim(), email: $("vEmail").value.trim() } }); note("נשמר."); } catch (e) { note(e.message, true); } };
 
 // ── The board's own version (owner 2026-12-21: "every time I have changes, the other PC gets them

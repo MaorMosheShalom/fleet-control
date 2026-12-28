@@ -11,6 +11,24 @@ import { passwordProblem } from "./vault-core.mjs";
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
+
+/**
+ * 12i: what's wrong with a business's feature list, in Hebrew, or "" when it's fine: an unknown id,
+ * or a feature granted without one it needs (app-features.json "requires"). Pure.
+ */
+export function featureProblems(features, catalog) {
+  const byId = new Map((catalog ?? []).map((f) => [f.id, f]));
+  const granted = new Set(Array.isArray(features) ? features : []);
+  const unknown = [...granted].filter((id) => !byId.has(id));
+  if (unknown.length) return `תכונות לא מוכרות: ${unknown.join(", ")}`;
+  const lines = [];
+  for (const id of granted) {
+    const missing = (byId.get(id).requires ?? []).filter((r) => !granted.has(r));
+    if (missing.length) lines.push(`״${byId.get(id).name ?? id}״ צריכה גם את: ${missing.map((r) => `״${byId.get(r)?.name ?? r}״`).join(", ")}`);
+  }
+  return lines.length ? `אי אפשר לשמור — ${lines.join("; ")}` : "";
+}
+
 export const b64 = (s) => {
   const bytes = enc.encode(s);
   let bin = "";
@@ -281,7 +299,7 @@ export function createCore(env) {
     },
     "GET /api/overview": async () => {
       const list = (await gh("GET", "/contents/businesses?ref=main")).filter((f) => f.name.endsWith(".json") && !f.name.startsWith("_"));
-      const [catalogFile, tagList, main, vendor, accounts, secrets, releases, next, resultsFile, publishedFile] = await Promise.all([
+      const [catalogFile, tagList, main, vendor, accounts, secrets, releases, next, resultsFile, publishedFile, healthFile] = await Promise.all([
         getFile("app-features.json"),
         gh("GET", "/tags?per_page=100"),
         gh("GET", "/commits/main"),
@@ -292,6 +310,7 @@ export function createCore(env) {
         getFile("releases/next.md"),
         getFile("results.json", "fleet-status"),
         getFile("published.json", "fleet-status"),
+        getFile("health.json", "fleet-status"), // 12i: the hourly watch
       ]);
       // A business whose file can't be read shows as a red card; the others still show.
       const broken = [];
@@ -323,6 +342,7 @@ export function createCore(env) {
         tags,
         results,
         published: publishedFile ? JSON.parse(publishedFile.text) : {},
+        health: healthFile ? JSON.parse(healthFile.text) : null,
         next: next ? next.text : null,
         main: { sha: main.sha, message: main.commit.message.split("\n")[0], date: main.commit.author.date },
         vendor: vendor ? JSON.parse(vendor.text) : {},
@@ -334,6 +354,11 @@ export function createCore(env) {
       const b = body.business;
       const id = safeName(b?.id);
       if (!id || id !== b.id) throw fail("מזהה עסק: אותיות אנגליות קטנות וספרות בלבד", 400);
+      // 12i: the same check the build makes (select-business.mjs), before saving, so a feature
+      // that needs another one can't be saved alone and break the next test or publish.
+      const catalog = JSON.parse((await getFile("app-features.json")).text).features ?? [];
+      const problem = featureProblems(b.features, catalog);
+      if (problem) throw fail(problem, 400);
       await putFile(`businesses/${id}.json`, JSON.stringify(b, null, 2) + "\n", body.message || `fleet: edit ${id} (control app)`);
       return { ok: true };
     },
@@ -416,10 +441,69 @@ export function createCore(env) {
       await gh("POST", `/actions/workflows/${workflow}/dispatches`, { ref: "main", inputs });
       return { ok: true };
     },
+    // 12i: "חיבור ניטור" — a new MONITOR_SECRET in the business's keys (BIZ_<ID>); the site gets it
+    // on its next publish, and then the hourly watch runs its deep check.
+    "POST /api/monitor": async (body) => {
+      const id = safeName(body.id);
+      if (!id) throw fail("חסר מזהה עסק", 400);
+      const local = await env.keys.read(id);
+      if (!Object.keys(local).length && (await secretNames()).includes(`BIZ_${id.toUpperCase()}`)) {
+        throw fail("המפתחות של העסק הזה לא שמורים בלוח. קודם ממלאים אותם (עריכה ומפתחות ← ״אלה כל המפתחות״), ואז מחברים ניטור.", 409);
+      }
+      const bytes = crypto.getRandomValues(new Uint8Array(32));
+      const secret = Array.from(bytes, (x) => x.toString(16).padStart(2, "0")).join("");
+      const merged = { ...local, MONITOR_SECRET: secret };
+      await sealedSecret(`BIZ_${id.toUpperCase()}`, JSON.stringify(merged));
+      await env.keys.write(id, merged);
+      return { ok: true };
+    },
+    // 12i: restart (a redeploy of its current version) or "run the nightly jobs now", by a short
+    // workflow that uses the business's own keys (fleet-action.yml) — the same from phone and PC.
+    "POST /api/action": async (body) => {
+      const id = safeName(body.id);
+      const action = body.action === "restart" ? "restart" : body.action === "run_jobs" ? "run_jobs" : null;
+      if (!id || !action) throw fail("פעולה לא מוכרת", 400);
+      await gh("POST", "/actions/workflows/fleet-action.yml/dispatches", { ref: "main", inputs: { business: id, action } });
+      return { ok: true };
+    },
+    // 12i: the backups a business can go back to, newest first: hourly (3 days, from the watch),
+    // nightly (30 days) and weekly full ones.
+    "GET /api/backups": async (_b, q) => {
+      const id = safeName(q.get("id"));
+      if (!id) throw fail("חסר מזהה עסק", 400);
+      const health = await getFile("health.json", "fleet-status").catch(() => null);
+      const watched = health ? JSON.parse(health.text).businesses?.[id] : null;
+      const hourly = (watched?.backups ?? []).map((x) => ({ artifact: x.artifact, at: x.at, kind: "hourly" }));
+      // The first business keeps its nightly / weekly backups in the repo's own workflow (db-backup.yml).
+      const own = new RegExp(watched?.repoBackups ? "^db-backup-(nightly|full)-" : `^backup-${id}-`);
+      const list = ((await gh("GET", "/actions/artifacts?per_page=100")).artifacts ?? [])
+        .filter((a) => !a.expired && own.test(a.name))
+        .map((a) => ({ artifact: a.name, at: a.created_at, kind: /full/.test(a.name) ? "full" : "nightly" }));
+      const now = Date.now();
+      return { backups: [...hourly, ...list].filter((x) => Date.parse(x.at) > now - 31 * 86400000).sort((a, b) => Date.parse(b.at) - Date.parse(a.at)) };
+    },
+    "POST /api/restore": async (body) => {
+      const id = safeName(body.id);
+      const artifact = String(body.artifact ?? "");
+      if (!id || !/^[\w.-]+$/.test(artifact)) throw fail("חסר עסק או גיבוי", 400);
+      await gh("POST", "/actions/workflows/fleet-restore.yml/dispatches", { ref: "main", inputs: { business: id, artifact } });
+      return { ok: true };
+    },
+    // 12i: the fleet Gmail the hourly watch sends alerts from, and where they go.
+    "POST /api/fleet-mail": async (body) => {
+      const user = String(body.user ?? "").trim();
+      const pass = String(body.pass ?? "").replace(/\s+/g, "");
+      const to = String(body.to ?? "").trim() || user;
+      if (!/^[^@\s]+@[^@\s]+$/.test(user) || pass.length < 16 || !/^[^@\s]+@[^@\s]+$/.test(to)) throw fail("צריך כתובת Gmail, סיסמת אפליקציה (16 תווים) וכתובת להתראות", 400);
+      await sealedSecret("FLEET_GMAIL_USER", user);
+      await sealedSecret("FLEET_GMAIL_APP_PASSWORD", pass);
+      await sealedSecret("FLEET_ALERT_EMAIL", to);
+      return { ok: true };
+    },
     // What's running now, in the page (no GitHub links): per run, who and which version (from its
     // title), and for a run in progress each business's current step.
     "GET /api/activity": async () => {
-      const runs = ((await gh("GET", "/actions/runs?per_page=15")).workflow_runs ?? []).filter((r) => /^Fleet — (test|publish)/.test(r.name));
+      const runs = ((await gh("GET", "/actions/runs?per_page=15")).workflow_runs ?? []).filter((r) => /^Fleet — (test|publish|restore|action)/.test(r.name));
       return Promise.all(runs.slice(0, 8).map(async (r) => {
         const t = parseRunTitle(r.display_title) ?? { kind: /publish/.test(r.name) ? "publish" : "test", businesses: [], version: "" };
         const item = { id: r.id, ...t, status: r.status, conclusion: r.conclusion, created: r.created_at, updated: r.updated_at, jobs: [] };

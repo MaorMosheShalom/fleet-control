@@ -207,10 +207,20 @@ function renderWatch(el, b, w) {
 function opsRow(b) {
   const row = document.createElement("div"); row.className = "row ops";
   const mk = (label, fn) => { const x = document.createElement("button"); x.className = "g"; x.textContent = label; x.onclick = fn; row.appendChild(x); };
-  mk("חיבור ניטור", async () => {
-    if (!confirm(`ליצור מפתח ניטור ל${nameOf(b)}? הבדיקה השעתית תתחיל אחרי הפרסום הבא של העסק.`)) return;
-    try { await api("POST", "/api/monitor", { id: b.id }); note("מפתח הניטור נשמר. הוא יגיע לאתר בפרסום הבא."); } catch (e) { note(e.message, true); }
-  });
+  // 12j: control from above — a one-time link (3 minutes) opens the business's site, which asks once
+  // more and does it. Monitoring needs no button: it connects itself (the fleet key).
+  const site = b.siteUrl || STATE.accounts?.businesses?.[b.id]?.site || STATE.health?.businesses?.[b.id]?.site || "";
+  const link = async (action, question) => {
+    if (question && !confirm(question)) return;
+    const tab = window.open("", "_blank"); // opened now: a tab opened after waiting is blocked on phones
+    try {
+      const { url } = await api("POST", "/api/fleet-link", { id: b.id, action, site });
+      if (tab) tab.location.href = url; else location.href = url;
+    } catch (e) { tab?.close(); note(e.message, true); }
+  };
+  mk("כניסה לניהול", () => link("enter"));
+  mk("ניתוק כל המנהלים", () => link("logout_all", `לנתק את כל המנהלים של ${nameOf(b)}? כל אחד יצטרך להיכנס שוב עם סיסמה וקוד.`));
+  mk("איפוס אימות דו־שלבי", () => link("reset_2fa", `לאפס את האימות הדו־שלבי של ${nameOf(b)}? (למשל טלפון שאבד) בכניסה הבאה המנהל יחבר אפליקציית אימות מחדש.`));
   mk("הפעלה מחדש", async () => {
     if (!confirm(`להפעיל מחדש את האתר של ${nameOf(b)}? אותה גרסה עולה מחדש בכמה דקות.`)) return;
     try { await api("POST", "/api/action", { id: b.id, action: "restart" }); note("ההפעלה מחדש התחילה (כמה דקות)."); pollActivity(); } catch (e) { note(e.message, true); }

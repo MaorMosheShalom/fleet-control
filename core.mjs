@@ -39,6 +39,60 @@ export const unb64 = (s) => dec.decode(Uint8Array.from(atob(String(s).replace(/\
 export const safeName = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 40);
 const fail = (message, status) => Object.assign(new Error(message), { status });
 
+// ── 12j (owner, 2026-12-29: "the fleet controls everything from above") ──────────────────────────
+// ONE fleet key (FLEET_KEY, 32 random bytes as hex), made by this page the first time it is unlocked:
+// kept in the shared locked copy (keys "_fleet") and as the repo secret FLEET_KEY for the workflows.
+// Each business gets only values derived from it, never the key itself:
+//   MONITOR_SECRET    = HMAC(FLEET_KEY, "monitor:<id>")  — the hourly watch's deep check;
+//   FLEET_LINK_SECRET = HMAC(FLEET_KEY, "link:<id>")     — one-time links from this page (enter the
+//                       admin, log every admin out, reset 2FA). One business can't make another's.
+// Web Crypto only: the same code runs in the page, the PC kit, the workflows and the tests.
+export const FLEET_KEYS_ID = "_fleet";
+export const FLEET_LINK_ACTIONS = ["enter", "logout_all", "reset_2fa"];
+export const FLEET_LINK_TTL_MS = 3 * 60 * 1000;
+
+const hexOf = (bytes) => Array.from(new Uint8Array(bytes), (x) => x.toString(16).padStart(2, "0")).join("");
+const bytesOfHex = (hex) => Uint8Array.from(String(hex).match(/[0-9a-f]{2}/gi) ?? [], (h) => parseInt(h, 16));
+
+/** HMAC-SHA256 with a hex key, as hex. */
+export async function hmacHex(keyHex, message) {
+  const key = await globalThis.crypto.subtle.importKey("raw", bytesOfHex(keyHex), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return hexOf(await globalThis.crypto.subtle.sign("HMAC", key, enc.encode(message)));
+}
+
+/** A new fleet key (64 hex characters). */
+export function newFleetKey() {
+  return hexOf(globalThis.crypto.getRandomValues(new Uint8Array(32)));
+}
+
+export const monitorSecretOf = (fleetKey, id) => hmacHex(fleetKey, `monitor:${id}`);
+export const linkSecretOf = (fleetKey, id) => hmacHex(fleetKey, `link:${id}`);
+
+const b64url = (s) => b64(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+/** A one-time link token for one business and one action: <base64url JSON>.<hex HMAC>. */
+/** What publish (vercel-env.mjs) gives one site: MONITOR_SECRET (unless it has its own) + FLEET_LINK_SECRET; {} without a fleet key. */
+export async function fleetDerived(fleetKey, id, current = {}) {
+  if (!fleetKey || !/^[0-9a-f]{64}$/.test(fleetKey.trim()) || !id) return {};
+  const key = fleetKey.trim();
+  return {
+    ...(current.MONITOR_SECRET ? {} : { MONITOR_SECRET: await monitorSecretOf(key, id) }),
+    FLEET_LINK_SECRET: await linkSecretOf(key, id),
+  };
+}
+
+/**
+ * A one-time link token for one business and action: <base64url JSON>.<hex HMAC>.
+ * @param {string} linkSecret
+ * @param {{ business?: string, action?: string, now?: number, nonce?: string }} [options]
+ */
+export async function fleetLinkToken(linkSecret, { business, action, now = Date.now(), nonce } = {}) {
+  if (!FLEET_LINK_ACTIONS.includes(action)) throw fail("פעולה לא מוכרת", 400);
+  const n = nonce ?? hexOf(globalThis.crypto.getRandomValues(new Uint8Array(12)));
+  const payload = b64url(JSON.stringify({ b: business, a: action, e: now + FLEET_LINK_TTL_MS, n }));
+  return `${payload}.${await hmacHex(linkSecret, payload)}`;
+}
+
 // She once connected the page to fleet-control (the phone page's own repo) and saw no businesses
 // (2026-12-21). The page now finds the app's repo itself: the one with app-features.json + businesses/.
 export const NO_APP_REPO =
@@ -182,6 +236,19 @@ export function createCore(env) {
     } catch {
       return [];
     }
+  }
+
+  // 12j: the fleet key — made here once (the shared locked copy + the repo secret FLEET_KEY), so
+  // monitoring and the one-time links need nothing from any business. A copy without the key (an
+  // older device, a lost copy) makes a new one; sites pick it up on their next publish.
+  async function ensureFleetKey(names) {
+    const local = await env.keys.read(FLEET_KEYS_ID);
+    const saved = typeof local.FLEET_KEY === "string" && /^[0-9a-f]{64}$/.test(local.FLEET_KEY) ? local.FLEET_KEY : "";
+    const key = saved || newFleetKey();
+    const createdAt = (saved && local.createdAt) || new Date().toISOString();
+    if (!saved) await env.keys.write(FLEET_KEYS_ID, { FLEET_KEY: key, createdAt });
+    if (!saved || !names.includes("FLEET_KEY")) await sealedSecret("FLEET_KEY", key);
+    return { key, createdAt };
   }
 
   async function impact(from, to, granted, catalog) {
@@ -332,6 +399,8 @@ export function createCore(env) {
         const st = b.status;
         if (st?.sha && !results[st.sha]?.[b.id]) (results[st.sha] ??= {})[b.id] = { ok: st.ok, why: st.why ?? "", ref: st.ref ?? "", testedAt: st.testedAt, businessFile: st.businessFile ?? null, businessFileNorm: st.businessFileNorm ?? null };
       }
+      // 12j: the fleet key exists (made now if it doesn't) — monitoring + the admin links.
+      const fleet = await ensureFleetKey(secrets).then((k) => ({ ready: true, createdAt: k.createdAt }), (e) => ({ ready: false, problem: e.message }));
       const notes = Object.fromEntries((Array.isArray(releases) ? releases : []).map((r) => [r.tag_name, { body: r.body ?? "", date: r.published_at ?? r.created_at ?? null }]));
       const tags = sortVersions(tagList.map((t) => ({ name: t.name, sha: t.commit.sha })).filter((t) => VERSION_RE.test(t.name)))
         .map((t) => ({ ...t, notes: notes[t.name]?.body ?? "", date: notes[t.name]?.date ?? null }));
@@ -343,6 +412,7 @@ export function createCore(env) {
         results,
         published: publishedFile ? JSON.parse(publishedFile.text) : {},
         health: healthFile ? JSON.parse(healthFile.text) : null,
+        fleet,
         next: next ? next.text : null,
         main: { sha: main.sha, message: main.commit.message.split("\n")[0], date: main.commit.author.date },
         vendor: vendor ? JSON.parse(vendor.text) : {},
@@ -456,6 +526,18 @@ export function createCore(env) {
       await sealedSecret(`BIZ_${id.toUpperCase()}`, JSON.stringify(merged));
       await env.keys.write(id, merged);
       return { ok: true };
+    },
+    // 12j: a one-time link to a business's site, made here (instant, no workflow): enter its admin,
+    // log every admin out, or reset its 2FA. The site checks it with its FLEET_LINK_SECRET.
+    "POST /api/fleet-link": async (body) => {
+      const id = safeName(body.id);
+      const action = String(body.action ?? "");
+      const site = String(body.site ?? "").trim().replace(/\/+$/, "");
+      if (!id || !FLEET_LINK_ACTIONS.includes(action)) throw fail("פעולה לא מוכרת", 400);
+      if (!/^https:\/\/[^\s/]+$/.test(site)) throw fail("לא ידועה כתובת האתר של העסק (עריכה ← כתובת האתר)", 400);
+      const { key } = await ensureFleetKey(await secretNames());
+      const token = await fleetLinkToken(await linkSecretOf(key, id), { business: id, action });
+      return { url: `${site}/fleet?t=${encodeURIComponent(token)}` };
     },
     // 12i: restart (a redeploy of its current version) or "run the nightly jobs now", by a short
     // workflow that uses the business's own keys (fleet-action.yml) — the same from phone and PC.

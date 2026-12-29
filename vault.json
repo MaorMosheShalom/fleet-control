@@ -1,0 +1,10 @@
+{
+ "v": 2,
+ "about": "Locked control-page keys. Nothing readable without the owner's password.",
+ "kdf": "PBKDF2-SHA256",
+ "rounds": 1000000,
+ "salt": "+PVmkzqlUqZHpvFejY882w==",
+ "iv": "azpoX74pX1W9py0M",
+ "ct": "8CAC+U+/ee4yNc/l5C3O/oglSSJ6MPYqMbbmC4+PR5mQpYOyCa/rRvxQYn+KQZw8X5RVM/SRvYZiY5NG4ybZKWie6n5c1PaYzzV5DyaqF0kbJofgG5XpuiQg30XDy8A7ZARXFcRNCCxLli1LRDWBcHpUhAYGBHsxY2K6bCIqqgPynyKNVBHVWVb9R88fVGDQZ53fciPzyIwyjfD902fV8bp6ugMyDf8n8zjzW2LMbbPwg3E+1nmuXsD+RgFGptNNg2h0Tw==",
+ "updatedAt": "2026-12-29T05:21:27.570Z"
+}

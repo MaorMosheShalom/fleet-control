@@ -51,6 +51,33 @@ export const FLEET_KEYS_ID = "_fleet";
 export const FLEET_LINK_ACTIONS = ["enter", "logout_all", "reset_2fa"];
 export const FLEET_LINK_TTL_MS = 3 * 60 * 1000;
 
+// ── A version needs CI green (12k, owner 2026-12-29) ─────────────────────────────────────────────
+// CI (.github/workflows/ci.yml) is the only place the unit tests (every bug's regression test),
+// lint, typecheck and audits run on GitHub; fleet-test clicks through each business's screens.
+// Commits that change only these files never need CI (the publish's own "<business> → v…" commits run
+// no workflow at all), so the newest CI run before them still counts.
+export const CI_FREE_FILE = /^(businesses\/|releases\/|docs\/|status\/)|\.md$/;
+
+/**
+ * May a version be made from `head`? Pure.
+ * @param {Array<{ head_sha: string, status: string, conclusion: string | null, created_at: string }>} runs CI's runs on main (push), any order
+ * @param {string} head main's commit
+ * @param {(sha: string) => string[] | null} changedSince files changed from that commit to head (null = unknown / not an ancestor)
+ * @returns {{ ok: boolean, why: string, sha?: string }}
+ */
+export function ciVerdict(runs, head, changedSince) {
+  const sorted = [...(runs ?? [])].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  const own = sorted.find((r) => r.head_sha === head);
+  let run = own;
+  if (!run) {
+    run = sorted.find((r) => r.status === "completed" && r.conclusion !== "cancelled" && (changedSince(r.head_sha) ?? ["?"]).every((f) => CI_FREE_FILE.test(f)));
+  }
+  if (!run) return { ok: false, why: "הבדיקה הבסיסית (CI) עוד לא רצה על הקוד האחרון — מחכים כמה דקות ומנסים שוב" };
+  if (run.status !== "completed") return { ok: false, why: "הבדיקה הבסיסית (CI) עוד רצה — מחכים כמה דקות ומנסים שוב", sha: run.head_sha };
+  if (run.conclusion !== "success") return { ok: false, why: "הבדיקה הבסיסית (CI) נכשלה על הקוד האחרון — מבקשים מ־Claude לתקן לפני גרסה", sha: run.head_sha };
+  return { ok: true, why: "", sha: run.head_sha };
+}
+
 const hexOf = (bytes) => Array.from(new Uint8Array(bytes), (x) => x.toString(16).padStart(2, "0")).join("");
 const bytesOfHex = (hex) => Uint8Array.from(String(hex).match(/[0-9a-f]{2}/gi) ?? [], (h) => parseInt(h, 16));
 
@@ -208,6 +235,28 @@ export function createCore(env) {
     const found = await findAppRepo(token);
     if (!found) throw fail(NO_APP_REPO, 412);
     return { repo: found, user };
+  }
+
+  /** Why a publish of `version` to these businesses would be refused (Hebrew lines; [] = go). */
+  async function publishProblems(version, ids) {
+    if (!VERSION_RE.test(version)) return [`לא ידועה הגרסה ${version || "—"}`];
+    const all = await gh("GET", "/tags?per_page=100");
+    const sha = all.find((t) => t.name === version)?.commit?.sha;
+    if (!sha) return [`הגרסה ${version} לא נמצאה`];
+    const resultsFile = await getFile("results.json", "fleet-status").catch(() => null);
+    const results = resultsFile ? JSON.parse(resultsFile.text) : {};
+    const out = [];
+    for (const id of ids) {
+      const file = await getFile(`businesses/${safeName(id)}.json`);
+      if (!file) { out.push(`העסק ${id} לא נמצא`); continue; }
+      const b = JSON.parse(file.text);
+      const name = b.tenant?.businessNameHe || id;
+      const r = results?.[sha]?.[id];
+      if (b.version === version) out.push(`${name} כבר על ${version} — אין מה לפרסם. האתר עובד.`);
+      else if (!r) out.push(`הגרסה ${version} עוד לא נבדקה אצל ${name} — מריצים בדיקה קודם.`);
+      else if (!r.ok) out.push(`הבדיקה של ${version} לא עברה אצל ${name} — לא מפרסמים. האתר נשאר על ${b.version || "הגרסה הקודמת"} ועובד.`);
+    }
+    return out;
   }
 
   async function getFile(p, ref = "main") {
@@ -483,6 +532,19 @@ export function createCore(env) {
     // the tests of EVERY business on it start by themselves (owner 2026-12-21).
     "POST /api/release": async (body) => {
       const main = await gh("GET", "/commits/main");
+      // 12k: no version unless CI is green on this code.
+      const ci = await gh("GET", "/actions/workflows/ci.yml/runs?branch=main&event=push&per_page=30");
+      // Only the newest finished run can count when main's own commit has none (an older one's
+      // changes since are a superset), so one comparison is enough.
+      const runs = ci?.workflow_runs ?? [];
+      const compared = {};
+      const last = [...runs].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).find((r) => r.status === "completed" && r.conclusion !== "cancelled");
+      if (last && !runs.some((r) => r.head_sha === main.sha)) {
+        const cmp = await gh("GET", `/compare/${last.head_sha}...${main.sha}`).catch(() => null);
+        compared[last.head_sha] = cmp && (cmp.status === "ahead" || cmp.status === "identical") ? (cmp.files ?? []).map((f) => f.filename) : null;
+      }
+      const verdict = ciVerdict(runs, main.sha, (sha) => compared[sha] ?? null);
+      if (!verdict.ok) throw fail(verdict.why, 409);
       const all = await gh("GET", "/tags?per_page=100");
       const versions = sortVersions(all.map((t) => ({ name: t.name, sha: t.commit.sha })).filter((t) => VERSION_RE.test(t.name)));
       const next = await getFile("releases/next.md");
@@ -507,6 +569,12 @@ export function createCore(env) {
     },
     "POST /api/run": async (body) => {
       const workflow = body.workflow === "publish" ? "fleet-publish.yml" : "fleet-test.yml";
+      // 12m (owner 2027-01-01: "I clicked פרסום and see no change"): a publish that fleet-publish
+      // would refuse anyway is refused here at once, with the reason, and nothing starts.
+      if (body.workflow === "publish") {
+        const problems = await publishProblems(String(body.version ?? ""), String(body.businesses ?? "").split(",").map((x) => x.trim()).filter(Boolean));
+        if (problems.length) throw fail(problems.join("\n"), 409);
+      }
       const inputs = body.workflow === "publish" ? { businesses: body.businesses, version: body.version } : { businesses: body.businesses || "all", ref: body.ref || "main" };
       await gh("POST", `/actions/workflows/${workflow}/dispatches`, { ref: "main", inputs });
       return { ok: true };

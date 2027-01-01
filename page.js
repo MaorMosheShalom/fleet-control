@@ -142,7 +142,8 @@ async function load() {
     ACTIVITY = await api("GET", "/api/activity").catch(() => ACTIVITY);
     renderBusinesses(); renderPrices(); renderNewForm(); renderLive();
     if (!document.querySelector('[data-panel="updates"]').hidden) await renderUpdates();
-    clearTimeout(pollTimer); pollTimer = setTimeout(pollActivity, running().length ? 20000 : 60000);
+    renderDone();
+    clearTimeout(pollTimer); pollTimer = setTimeout(pollActivity, nextPollMs());
   } catch (e) { showProblem(explain(e.message)); }
 }
 // GitHub's answer in words she can act on (never an empty list without a reason).
@@ -166,6 +167,12 @@ function renderBusinesses() {
     el.textContent = `${x.id}: קובץ ההגדרות של העסק לא נקרא (${x.why}). מבקשים מ־Claude לתקן אותו.`;
     box.appendChild(el);
   }
+  // 12m: a stage Claude closed, waiting for "להפוך לגרסה" — seen from the businesses tab too.
+  if (STATE.next) {
+    const go = document.createElement("button"); go.className = "chip new"; go.dataset.stage = "1";
+    go.textContent = "✨ יש שלב מוכן — להפוך לגרסה ←"; go.onclick = () => showTab("updates");
+    box.appendChild(go);
+  }
   for (const b of STATE.businesses) {
     const el = document.createElement("div"); el.className = "biz"; el.dataset.biz = b.id;
     el.innerHTML = `<div class="row"><b style="flex:1"></b><span class="hint ltr"></span></div><div class="row verline"></div><div class="feats"></div><div class="row"><span class="health hint"></span></div><div class="row"><button class="g edit">עריכה ומפתחות</button></div>`;
@@ -183,7 +190,9 @@ function renderBusinesses() {
       go.innerHTML = `יש גרסה חדשה: ${bdi(newest.name)} ←`; go.onclick = () => showTab("updates"); vl.appendChild(go);
     }
     const pub = STATE.published?.[b.id];
-    if (pub && !pub.ok) vl.insertAdjacentHTML("beforeend", `<div class="bad" style="flex-basis:100%;font-size:13px">הפרסום האחרון (${bdi(pub.version)}) נכשל: ${esc(pub.why)}</div>`);
+    // 12m: a refused re-publish of the version the site already runs isn't a failure of the site.
+    if (pub && !pub.ok && b.version === pub.version) vl.insertAdjacentHTML("beforeend", `<div class="warn" data-republish style="flex-basis:100%;font-size:13px">ניסיון פרסום חוזר של ${bdi(pub.version)} נדחה — האתר על ${bdi(b.version)} ועובד.</div>`);
+    else if (pub && !pub.ok) vl.insertAdjacentHTML("beforeend", `<div class="bad" style="flex-basis:100%;font-size:13px">הפרסום האחרון (${bdi(pub.version)}) נכשל: ${esc(pub.why)}</div>`);
     el.querySelector(".feats").innerHTML = (b.features || []).map((f) => `<span class="pill">${(STATE.catalog.find((c) => c.id === f) || {}).name || f}</span>`).join("");
     el.querySelector(".edit").onclick = () => openEdit(b.id);
     const siteUrl = b.siteUrl || STATE.accounts?.businesses?.[b.id]?.site;
@@ -313,8 +322,84 @@ const busyFor = (b, version) => {
     const job = a.jobs.find((j) => j.business === b.id);
     return { kind: a.kind, job };
   }
+  if (PENDING && PENDING.version === version && (PENDING.businesses.includes(b.id) || PENDING.businesses.includes("all"))) return { kind: PENDING.kind, job: null, pending: true };
   return null;
 };
+
+// ── 12m: what this page started (owner 2027-01-01: "I clicked פרסום and I see no change") ──────
+// Right after a press: "⏳ נשלח — מתחיל…" at once, a check every 3 s until GitHub shows the run
+// (up to 90 s), then every 10 s while it runs; when it ends, a card says how it ended — it stays
+// until closed (kept on this device, so a reload keeps it too).
+let PENDING = null; // { kind, version, businesses, at, known: [run ids seen before the press] }
+const WATCH_KEY = "fc.watch", DONE_KEY = "fc.done";
+const readList = (k) => { try { return JSON.parse(localStorage.getItem(k) || "[]"); } catch { return []; } };
+const writeList = (k, list) => { try { localStorage.setItem(k, JSON.stringify(list.slice(-10))); } catch {} };
+function started(kind, version, businesses) {
+  PENDING = { kind, version, businesses, at: Date.now(), known: ACTIVITY.map((a) => a.id) };
+  renderLive(); renderBusinesses();
+  if (!document.querySelector('[data-panel="updates"]').hidden) renderUpdates();
+  clearTimeout(pollTimer); pollTimer = setTimeout(pollActivity, 3000);
+}
+function nextPollMs() {
+  if (PENDING && Date.now() - PENDING.at < 90000) return 3000;
+  if (running().length || readList(WATCH_KEY).length) return 10000;
+  return 60000;
+}
+const whoOf = (ids) => (ids.includes("all") ? STATE.businesses.map((b) => b.id) : ids);
+function resultLines(w) {
+  const lines = [];
+  for (const id of whoOf(w.businesses)) {
+    const b = STATE.businesses.find((x) => x.id === id) || { id };
+    if (w.kind === "publish") {
+      const pub = STATE.published?.[id];
+      const ok = (pub && pub.version === w.version && pub.ok) || (!pub && b.version === w.version);
+      lines.push(ok
+        ? { ok: true, text: `✓ ${nameOf(b)} עכשיו על ${w.version}` }
+        : { ok: false, text: `✗ ${nameOf(b)}: לא פורסם${pub && pub.version === w.version && pub.why ? ` — ${pub.why}` : ""}. האתר נשאר על ${b.version || "הגרסה הקודמת"} ועובד.` });
+    } else {
+      const sha = STATE.tags.find((t) => t.name === w.version)?.sha;
+      const r = sha ? STATE.results?.[sha]?.[id] : null;
+      lines.push(r?.ok
+        ? { ok: true, text: `✓ ${nameOf(b)}: ${w.version} עברה את הבדיקה — אפשר לפרסם` }
+        : { ok: false, text: `✗ ${nameOf(b)}: ${r ? `הבדיקה של ${w.version} נכשלה${r.why ? ` — ${r.why}` : ""}` : `אין תוצאה לבדיקה של ${w.version}`}` });
+    }
+  }
+  return lines;
+}
+function renderDone() {
+  const box = $("runDone"); if (!box) return;
+  box.innerHTML = "";
+  for (const d of readList(DONE_KEY)) {
+    const el = document.createElement("div");
+    el.className = "callout " + (d.lines.every((l) => l.ok) ? "green" : "bad"); el.dataset.done = d.id;
+    el.innerHTML = `<div class="row"><b style="flex:1"></b><button class="g" data-close>סגירה</button></div>`;
+    el.querySelector("b").textContent = `${d.kind === "publish" ? "הפרסום" : "הבדיקה"} של ${d.version} הסתיים${d.kind === "publish" ? "" : "ה"}`;
+    for (const l of d.lines) { const x = document.createElement("div"); x.className = l.ok ? "ok" : "bad"; x.textContent = l.text; el.appendChild(x); }
+    el.querySelector("[data-close]").onclick = () => { writeList(DONE_KEY, readList(DONE_KEY).filter((x) => x.id !== d.id)); renderDone(); };
+    box.appendChild(el);
+  }
+}
+/** After each activity check: the press found its run; a watched run ended → its card. */
+async function followRuns() {
+  if (PENDING) {
+    const a = ACTIVITY.find((x) => !PENDING.known.includes(x.id) && x.kind === PENDING.kind && (!PENDING.version || x.version === PENDING.version));
+    if (a) { writeList(WATCH_KEY, [...readList(WATCH_KEY), { id: a.id, kind: PENDING.kind, version: PENDING.version, businesses: PENDING.businesses }]); PENDING = null; }
+    else if (Date.now() - PENDING.at > 180000) PENDING = null;
+  }
+  const ended = [];
+  const keep = [];
+  for (const w of readList(WATCH_KEY)) {
+    const a = ACTIVITY.find((x) => x.id === w.id);
+    if (!a) continue; // fell off the list of recent runs
+    (a.status === "completed" ? ended : keep).push(w);
+  }
+  writeList(WATCH_KEY, keep);
+  if (!ended.length) return false;
+  await load();
+  writeList(DONE_KEY, [...readList(DONE_KEY), ...ended.map((w) => ({ ...w, lines: resultLines(w) }))]);
+  renderDone();
+  return true;
+}
 // The result of this version for this business, valid only on the settings file it has now.
 function resultFor(b, tag) {
   const r = STATE.results?.[tag.sha]?.[b.id];
@@ -402,7 +487,7 @@ function versionRow(b, tag, s) {
   let state = ""; const act = [];
   if (s.key === "busy") {
     const j = s.busy.job;
-    const what = s.busy.kind === "publish" ? "מתפרסם" : "בבדיקה";
+    const what = s.busy.pending ? "נשלח — מתחיל" : s.busy.kind === "publish" ? "מתפרסם" : "בבדיקה";
     state = `<span class="warn">⏳ ${what}${j ? `: ${esc(stepHe(j.step))} (שלב ${j.stepNo} מתוך ${j.steps})` : "…"}</span>`;
     if (j && j.steps) state += `<div class="bar2"><i style="width:${Math.round((100 * j.stepNo) / j.steps)}%"></i></div>`;
   } else if (s.key === "live") state = '<span class="ok">✓ הגרסה הזו באתר עכשיו</span>';
@@ -430,9 +515,16 @@ function loadShots(id, box) {
 function renderLive() {
   const now = running();
   const badge = $("tabBadge");
-  badge.hidden = !now.length; badge.textContent = now.length ? "⏳" : "";
-  $("vLive").hidden = !now.length;
+  badge.hidden = !now.length && !PENDING; badge.textContent = now.length || PENDING ? "⏳" : "";
+  $("vLive").hidden = !now.length && !PENDING;
   $("vLiveRows").innerHTML = "";
+  if (PENDING) {
+    const el = document.createElement("div"); el.className = "step"; el.dataset.pending = "1";
+    const who = PENDING.businesses.includes("all") ? "כל העסקים" : PENDING.businesses.map((id) => nameOf(STATE.businesses.find((b) => b.id === id) || { id })).join(", ");
+    const slow = Date.now() - PENDING.at > 90000;
+    el.innerHTML = `<b>⏳ נשלח — מתחיל…</b> ${PENDING.kind === "publish" ? "פרסום" : "בדיקה"} של ${bdi(PENDING.version)} · ${esc(who)}` + (slow ? `<div class="hint">GitHub עוד לא הראה את ההרצה. זה קורה לפעמים — הדף ממשיך לבדוק.</div>` : "");
+    $("vLiveRows").appendChild(el);
+  }
   for (const a of now) {
     const who = a.businesses.includes("all") ? "כל העסקים" : a.businesses.map((id) => nameOf(STATE.businesses.find((b) => b.id === id) || { id })).join(", ");
     const el = document.createElement("div"); el.className = "step";
@@ -452,35 +544,38 @@ async function pollActivity() {
       const before = running().map((a) => a.id).join(",");
       ACTIVITY = await api("GET", "/api/activity");
       const after = running().map((a) => a.id).join(",");
-      if (before && before !== after) await load();
-      else { renderLive(); renderBusinesses(); if (!document.querySelector('[data-panel="updates"]').hidden) await renderUpdates(); }
+      const reloaded = await followRuns();
+      if (!reloaded && before && before !== after) await load();
+      else if (!reloaded) { renderLive(); renderBusinesses(); if (!document.querySelector('[data-panel="updates"]').hidden) await renderUpdates(); }
     } catch {}
   }
-  pollTimer = setTimeout(pollActivity, running().length ? 20000 : 60000);
+  clearTimeout(pollTimer);
+  pollTimer = setTimeout(pollActivity, nextPollMs());
 }
 async function publish(tag, list) {
   if (!list.length) return;
   if (!confirm(isoText(`לפרסם את ${tag.name} ל: ${list.map(nameOf).join(", ")}?\nהאתר יתעדכן תוך כמה דקות. אם משהו נכשל — האתר נשאר על הגרסה הקודמת.`))) return;
   try {
     await api("POST", "/api/run", { workflow: "publish", businesses: list.map((b) => b.id).join(","), version: tag.name });
-    note(`הפרסום של ${tag.name} התחיל. ההתקדמות מופיעה כאן למעלה ("עכשיו רץ").`);
-    setTimeout(pollActivity, 4000);
+    note(`הפרסום של ${tag.name} נשלח. ההתקדמות מופיעה למעלה ("עכשיו רץ"), ובסוף — כרטיס עם התוצאה.`);
+    started("publish", tag.name, list.map((b) => b.id));
   } catch (e) { note(e.message, true); }
 }
 async function runTests(ids, version) {
   const ref = version || STATE.tags[0]?.name || "main";
   try {
     await api("POST", "/api/run", { workflow: "test", businesses: ids.join(","), ref });
-    note(`הבדיקה של ${ref} התחילה (${ids.includes("all") ? "כל העסקים" : ids.map((id) => nameOf(STATE.businesses.find((b) => b.id === id) || { id })).join(", ")}). זה לוקח כ־10–15 דקות; ההתקדמות מופיעה בלשונית ״גרסאות״.`);
-    setTimeout(pollActivity, 4000);
+    note(`הבדיקה של ${ref} נשלחה (${ids.includes("all") ? "כל העסקים" : ids.map((id) => nameOf(STATE.businesses.find((b) => b.id === id) || { id })).join(", ")}). זה לוקח כ־10–15 דקות; ההתקדמות מופיעה בלשונית ״גרסאות״, ובסוף — כרטיס עם התוצאה.`);
+    started("test", ref, ids);
   } catch (e) { note(e.message, true); }
 }
 async function makeVersion() {
   if (!confirm("ליצור גרסה מהקוד הנוכחי? הבדיקות על כל העסקים יתחילו לבד.")) return;
   try {
     const r = await api("POST", "/api/release", {});
-    note(r.existing ? `הקוד הנוכחי כבר בגרסה ${r.tag}.` : `נוצרה גרסה ${r.tag}. הבדיקות על כל העסקים התחילו (כ־10–15 דקות).`);
-    await load(); setTimeout(pollActivity, 4000);
+    note(r.existing ? `הקוד הנוכחי כבר בגרסה ${r.tag}.` : `נוצרה גרסה ${r.tag}. הבדיקות על כל העסקים נשלחו (כ־10–15 דקות); בסוף — כרטיס עם התוצאה.`);
+    await load();
+    if (!r.existing) started("test", r.tag, ["all"]);
   } catch (e) { note(e.message, true); }
 }
 $("vMake").onclick = makeVersion;

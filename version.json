@@ -1,11 +1,11 @@
 {
-  "version": "41433e263821",
-  "commit": "83fe999",
-  "builtAt": "2026-12-29T05:10:53.174Z",
+  "version": "35bcbf0720ff",
+  "commit": "d923694",
+  "builtAt": "2027-01-01T11:10:46.799Z",
   "files": {
-    "index.html": "9bd85f799059dca901f632deb42e1d71b067810b6eb9ef8cfac47dc74b2833e9",
-    "page.js": "2022fbd3ca4ad22dde3dd1627aff156daa7b63e5eb00c25a54f527b917d61778",
-    "core.mjs": "9abddfc3680ef6159ae4d42e8d8125cc09a8c5405f7d18eaac03243c80163593",
+    "index.html": "8bf6e32ec59997c40d6f22081493e635a60606aa68df0eb177f818f6caddf13c",
+    "page.js": "688bda3e2b5679554f45221ae2a4261de62b037493974d2805dff643eb42adff",
+    "core.mjs": "fef81380bdf53f8123716aef0366892211ab834b21c5d8b4f99646ca33a4562c",
     "vault-core.mjs": "fbaa664341f8710fa0a53ae4d74a2f21e45bb1ad2daf5a6622f1bbf5f71a9e89",
     "guide.js": "ecccf18688171d1c265b69944c66fefd1a91288742f88c6fa79bc7d80d7e910f",
     "server.mjs": "5b3aa58c22fbd78ecb4a7e672a2cfcaab477b98dd3196d8a671af7d86fa16b1b",
